@@ -73,8 +73,10 @@ window.YJ = (function () {
     { id: 'FZ18', name: 'MOBYDICK', sub: '4U 워터쿨링 GPU 서버', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
     { id: 'PM23', name: 'DEVILRAY 6U', sub: 'Intel Xeon · 워터쿨링', size: 'u6', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
     { id: 'NQ22', name: 'DEVILRAY 6U', sub: 'AMD EPYC · 워터쿨링', size: 'u6', cpu: 'epyc', gpu: 8, wc: 'both', img: 'img/hero.webp' },
-    { id: 'DX7', name: 'YJMOD LIQUID SERVER', sub: 'Intel Xeon W · 수냉 워크스테이션', size: 'full', cpu: 'xeon', gpu: 4, wc: 'both', img: 'img/tower.webp' },
-    { id: 'OV13', name: 'YJMOD TRX AIR GPU', sub: 'AMD Threadripper PRO · 공냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, wc: 'none', img: 'img/tower.webp' }
+    // 타워 제품의 gpu 값은 추천 점수용 추정치(gpuEst) - 화면에 장수로 표시하지 않음
+    { id: 'DX7', name: 'YJMOD LIQUID SERVER', sub: 'Intel Xeon W · 수냉 워크스테이션', size: 'full', cpu: 'xeon', gpu: 4, gpuEst: true, wc: 'both', img: 'img/tower.webp' },
+    { id: 'LL14', name: 'YJMOD TRX GPU 001-W', sub: 'AMD Threadripper PRO · 수냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, gpuEst: true, wc: 'both', img: 'img/tower.webp' },
+    { id: 'OV13', name: 'YJMOD TRX AIR GPU', sub: 'AMD Threadripper PRO · 공냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, gpuEst: true, wc: 'none', img: 'img/tower.webp' }
   ];
   var form = null, cfg = null, S = null, view = 'iso', dims = true, sub = 0;
   // 옵션 단계 (cat = 3D에서 강조할 부품 그룹)
@@ -208,7 +210,7 @@ window.YJ = (function () {
     h += grp('06', '네트워크', '서버 간 · 스토리지 연결', chips('net', NETS.filter(okF).map(function (n) { var no = n.cards > freeSlots(); return { v: n.id, b: n.name, s: no ? '남는 PCIe 슬롯 없음' : n.sub, dis: no }; }), 1, true)
       + (S.grp !== 'bare' && freeSlots() < 1 ? '<p class="sub-h" style="color:#c2410c">' + (cfg.size === 'd2' && gpuOf().look !== 'lp' ? '2U에서 1슬롯 GPU를 쓰면 90° 라이저 패널이 확장 슬롯을 모두 사용해' : 'GPU ' + cfg.count + '장이 PCIe 슬롯을 모두 사용해') + ' 추가 네트워크 카드를 장착할 수 없습니다. 온보드 10GbE를 사용하거나, GPU 단계에서 수량을 줄이면 선택할 수 있습니다.</p>' : ''));
     var COOLS = [{ v: 'air', b: '공냉', s: '방열판 + 고정압 팬' }, { v: 'aio', b: '일체형 수냉', s: '기성 일체형(AIO) 제품 구성' }, { v: 'custom', b: '커스텀 수냉', s: '워터 블록 기반 커스텀 설계' }];
-    var coolH = '<p class="sub-h fam">CPU 쿨링</p>' + chips('cpuCool', COOLS, 1, true) + '<p class="sub-h fam">GPU 쿨링</p>' + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">GPU 커스텀 수냉 필수 · ' + forceReason() + '</p>' : '') + chips('gpuCool', COOLS.map(function (o) { return forceReason() && o.v !== 'custom' ? { v: o.v, b: o.b, dis: true } : cfg.size === 'd2' && (o.v === 'aio' || (gpuOf().look === 'lp' && o.v !== 'air')) ? { v: o.v, b: o.b, s: '2U 높이 제한으로 선택 불가', dis: true } : o; }), 1, true)
+    var coolH = '<p class="sub-h fam">CPU 쿨링</p>' + chips('cpuCool', COOLS, 1, true) + '<p class="sub-h fam">GPU 쿨링</p>' + (!forceReason() && cfg.size === 'd2' ? '<p class="sub-h">' + (gpuOf().look === 'lp' ? '로우프로파일 ' + esc(gpuOf().name) + '은(는) 2U 높이 제한으로 공냉만 지원합니다' : '2U는 높이 제한으로 GPU 일체형 수냉을 지원하지 않습니다') + '</p>' : '') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">GPU 커스텀 수냉 필수 · ' + forceReason() + '</p>' : '') + chips('gpuCool', COOLS.map(function (o) { return forceReason() && o.v !== 'custom' ? { v: o.v, b: o.b, dis: true } : cfg.size === 'd2' && (o.v === 'aio' || (gpuOf().look === 'lp' && o.v !== 'air')) ? { v: o.v, b: o.b, s: '2U 높이 제한으로 선택 불가', dis: true } : o; }), 1, true)
       + '<p class="sub-h">일체형 수냉은 펌프 · 라디에이터가 하나로 된 기성 제품이고, 커스텀 수냉은 워터 블록 · 리저버 · 하드 튜빙으로 YJMOD가 직접 설계하는 시스템입니다</p>';
     h += grp('07', '쿨링', 'CPU · GPU 각각 선택', coolH + warnHTML(true));
     var svc = '<p class="sub-h">운영체제 사전 설치</p>' + chips('os', OSES.filter(okF).map(function (o) { return { v: o.id, b: o.name, s: o.sub || '' }; }), 1, true)
@@ -217,7 +219,7 @@ window.YJ = (function () {
       + '<p class="sub-h">모든 시스템은 출고 전 72시간 번인 테스트를 거칩니다</p>';
     h += grp('08', '소프트웨어 · 보증', '출고 세팅', svc);
     var spec = '<dl class="spec mini">' + specRows().map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
-    h += grp('09', '추천 제품 · 구성 확인', 'YJMOD 판매 제품', recHTML() + '<p class="sub-h">지금 구성한 사양</p>' + spec + '<p class="disc disc-box"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5.5\"/><path d=\"M12 7.6v.2\" stroke-width=\"2.4\"/></svg><span>본 3D 시뮬레이션과 구성은 이해를 돕기 위한 참고용으로, 실제 제품의 외형 · 부품 배치 · 사양과 다를 수 있습니다. 부품 수급, 호환성 검증, 제조사 사양 변경 등의 사유로 일부 구성이 변경될 수 있으며, 최종 사양과 금액은 담당 엔지니어의 견적서로 확정됩니다.</span></p>');
+    h += grp('09', '추천 제품 · 구성 확인', 'YJMOD 판매 제품', recHTML() + '<p class="sub-h">지금 구성한 사양</p>' + spec + '<div class="share"><button type="button" class="share-btn" data-share>구성 링크 복사</button><span id="shareMsg" aria-live="polite">링크를 열면 이 구성이 그대로 보입니다</span></div>' + '<p class="disc disc-box"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5.5\"/><path d=\"M12 7.6v.2\" stroke-width=\"2.4\"/></svg><span>본 3D 시뮬레이션과 구성은 이해를 돕기 위한 참고용으로, 실제 제품의 외형 · 부품 배치 · 사양과 다를 수 있습니다. 부품 수급, 호환성 검증, 제조사 사양 변경 등의 사유로 일부 구성이 변경될 수 있으며, 최종 사양과 금액은 담당 엔지니어의 견적서로 확정됩니다.</span></p>');
     grp = grp0;
     var GUIDE = ['설치할 공간에 맞는 크기를 고르세요. 3D에서 섀시가 강조됩니다.', '연산에 쓸 GPU 모델을 고르고, 오른쪽 − + 로 장착 수량을 조절하세요.', 'CPU 모델을 고르고, 오른쪽 − + 로 CPU 개수(싱글 · 듀얼)를 조절하세요.', '시스템 메모리 용량을 고르세요. CPU 채널에 맞춰 균등하게 장착합니다.', '빠른 작업용 NVMe SSD와 대용량 보관용 HDD를 고르세요. HDD는 쓰지 않아도 됩니다.', '서버 간 통신 · 스토리지 연결 속도를 고르세요. 멀티 노드 학습이면 InfiniBand를 권장합니다.', 'CPU와 GPU 각각의 쿨링 방식을 고르세요: 공냉 · 일체형 수냉 · 커스텀 수냉.', '출고 시 설치할 운영체제와 보증 기간을 고르세요.', '구성과 비슷한 YJMOD 제품을 확인하고 견적을 요청하세요. 제품을 누르면 해당 제품의 구성 페이지가 새 창으로 열립니다.'];
     $('opts').innerHTML = all[sub].replace('</div>', '</div><p class="guide">' + GUIDE[sub] + '</p>');
@@ -282,6 +284,7 @@ window.YJ = (function () {
     var sb = e.target.closest('[data-st]'); if (sb) { if (sb.disabled) return; var sk = sb.dataset.st, set = stepSet(sk), ix = Math.max(0, set.indexOf(cfg[sk])) + +sb.dataset.d; if (ix < 0 || ix >= set.length) return; var sst = $('opts').scrollTop;
       cfg[sk] = set[ix]; fit(); renderOpts(); $('opts').scrollTop = sst; redraw(false, { count: 'gpu', sockets: 'cpu', disk: 'disk', hdd: 'disk' }[sk]); var nb = $('opts').querySelector('[data-st="' + sk + '"][data-d="' + sb.dataset.d + '"]'); if (nb && !nb.disabled) nb.focus(); return; }
     if (e.target.closest('.rec')) return; // 추천 제품은 링크로 제품 구성 페이지 이동
+    if (e.target.closest('[data-share]')) { var u = shareURL(), m = $('shareMsg'), ok = function () { m.textContent = '링크를 복사했습니다'; }, no = function () { m.textContent = u; m.classList.add('raw'); }; try { navigator.clipboard.writeText(u).then(ok, no); } catch (er) { no(); } return; }
     var b = e.target.closest('[data-k]'); if (!b) return;
     var k = b.dataset.k, v = b.dataset.v, st = $('opts').scrollTop;
     cfg[k] = /^\d+$/.test(v) ? +v : v; picked[k] = true;
@@ -314,10 +317,31 @@ window.YJ = (function () {
       return { p: p, sc: sc };
     }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 3);
   }
+  // 추천 제품과 지금 구성의 주요 차이(규격 · CPU 계열 · GPU 장수 · 쿨링)
+  function recDiff(p) {
+    var d = [], w = wc(), ps = SIZES[p.size];
+    if (ps.form !== S.form || ps.label !== S.label) d.push((ps.form === 'tower' ? '' : '랙 ') + ps.label);
+    if (p.cpu !== cpuOf().v) d.push(p.cpu === 'xeon' ? 'Intel CPU' : 'AMD CPU');
+    if (!p.gpuEst && p.gpu !== cfg.count) d.push('GPU ' + p.gpu + '장');
+    if (p.wc === 'none' && w !== 'none') d.push('공냉'); else if (p.wc === 'both' && w !== 'both') d.push('수냉');
+    return d.length ? '다른 점 · ' + d.join(' · ') : '주요 사양이 같습니다';
+  }
+  // 구성 공유 링크: 지금 선택을 주소(#)에 담아, 열면 같은 구성의 09단계로 바로 이동
+  var CFG_KEYS = ['size', 'gpu', 'count', 'cpu', 'sockets', 'ram', 'disk', 'hdd', 'ssd', 'hddM', 'net', 'cpuCool', 'gpuCool', 'os', 'warr', 'rail'];
+  function shareURL() { var q = new URLSearchParams(); q.set('cfg', '1'); CFG_KEYS.forEach(function (k) { q.set(k, cfg[k]); }); return location.href.split('#')[0] + '#' + q.toString(); }
+  function loadShared(q) {
+    var ids = function (l, f) { return l.map(function (o) { return String(o[f || 'id']); }); };
+    var OK = { size: Object.keys(SIZES), gpu: ids(GPUS), cpu: ids(CPUS), ram: RAMS.map(String), ssd: ids(SSDS), hddM: ids(HDDS), net: ids(NETS), os: ids(OSES), warr: ids(WARRS), cpuCool: ['air', 'aio', 'custom'], gpuCool: ['air', 'aio', 'custom'], rail: ['yes', 'no'] };
+    var size = q.get('size'); if (!SIZES[size]) return false;
+    var pre = {};
+    CFG_KEYS.forEach(function (k) { var v = q.get(k); if (v === null) return; if (OK[k] ? OK[k].indexOf(v) >= 0 : /^\d{1,2}$/.test(v)) pre[k] = /^\d+$/.test(v) ? +v : v; });
+    if (!pre.cpuCool || !pre.gpuCool) { delete pre.cpuCool; delete pre.gpuCool; }
+    start(SIZES[size].grp, pre, true); goSub(STEPS.length - 1); return true;
+  }
   function recHTML() {
     return '<div class="recs">' + recommend().map(function (r, i) {
       var p = r.p;
-      return '<a class="rec" href="' + SHOP + p.id + '" target="_blank" rel="noopener" title="' + esc(p.name) + ' 구성 페이지로 이동 (새 창)"><span class="ri" style="background-image:url(' + p.img + ')" aria-hidden="true"></span><span class="rt"><span class="rm">' + r.sc + '% 일치' + (i === 0 ? ' · 가장 비슷함' : '') + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></span><i aria-hidden="true">↗</i></a>';
+      return '<a class="rec" href="' + SHOP + p.id + '" target="_blank" rel="noopener" title="' + esc(p.name) + ' 구성 페이지로 이동 (새 창)"><span class="ri" style="background-image:url(' + p.img + ')" aria-hidden="true"></span><span class="rt"><span class="rm">' + r.sc + '% 일치' + (i === 0 ? ' · 가장 비슷함' : '') + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small><small class="rd">' + esc(recDiff(p)) + '</small></span><i aria-hidden="true">↗</i></a>';
     }).join('') + '</div>';
   }
 
@@ -346,10 +370,10 @@ window.YJ = (function () {
     // 기존 서버몰에는 견적 전송 기능이 없어서, 구성 내용을 글로 만들어 문의하기 게시판 · 메일로 보냄
     var v = function (id) { return $(id).value.trim(); };
     var txt = '[3D 서버 구성 견적 문의]\n' + specRows().map(function (r) { return '- ' + r[0] + ': ' + r[1]; }).join('\n') +
-      '\n\n회사 · 기관: ' + (v('fCo') || '-') + '\n담당자: ' + v('fNm') + '\n연락처: ' + v('fTel') + '\n이메일: ' + (v('fMail') || '-') + (v('fMemo') ? '\n요청 사항: ' + v('fMemo') : '');
+      '\n\n회사 · 기관: ' + (v('fCo') || '-') + '\n담당자: ' + v('fNm') + '\n연락처: ' + v('fTel') + '\n이메일: ' + (v('fMail') || '-') + (v('fMemo') ? '\n요청 사항: ' + v('fMemo') : '') + '\n\n3D 구성 링크: ' + shareURL();
     var mail = 'mailto:svr@yjmod.kr?subject=' + encodeURIComponent('[3D 구성 견적 문의] ' + (v('fCo') || v('fNm'))) + '&body=' + encodeURIComponent(txt);
     $('doneCard').innerHTML = '<div class="ok" aria-hidden="true">✓</div><h3 id="doneT">견적 문의 내용을 만들었습니다</h3><p id="cpMsg">아래 내용을 복사해 문의하기 게시판에 붙여 넣거나, 메일로 보내 주세요.</p>' +
-      '<textarea class="qtxt" id="qTxt" readonly></textarea><div class="qbtns"><button type="button" id="qCopy">내용 복사</button><a class="pri" href="http://www.yjmod.kr/bbs/contact_us.php" target="_blank" rel="noopener">문의하기 게시판 열기</a><a href="' + mail + '">메일로 보내기</a></div><button type="button" class="cta" id="doneOk">닫기</button>';
+      '<textarea class="qtxt" id="qTxt" readonly></textarea><div class="qbtns"><button type="button" id="qCopy">내용 복사</button><a class="pri" href="https://www.yjmod.kr/bbs/contact_us.php" target="_blank" rel="noopener">문의하기 게시판 열기</a><a href="' + mail + '">메일로 보내기</a></div><button type="button" class="cta" id="doneOk">닫기</button>';
     $('qTxt').value = txt;
     var copy = function () { var ok = function () { $('cpMsg').textContent = '내용을 복사했습니다. 문의하기 게시판의 내용 칸에 붙여 넣어 주세요.'; }; try { navigator.clipboard.writeText(txt).then(ok, function () { $('qTxt').select(); }); } catch (x) { $('qTxt').select(); } };
     copy(); $('qCopy').addEventListener('click', copy);
@@ -364,7 +388,7 @@ window.YJ = (function () {
   function noGL() { if (document.querySelector('.nogl')) return; var p = document.createElement('p'); p.className = 'nogl'; p.textContent = '이 브라우저에서는 3D 미리보기를 표시할 수 없습니다. 오른쪽에서 구성을 고르면 그대로 견적을 요청할 수 있습니다.'; $('gl').hidden = true; $('gl').parentNode.appendChild(p); }
   setTimeout(function () { if (!three()) noGL(); }, 8000);
 
-  var hsh = location.hash.replace('#', '');
-  if (hsh === 'tower' || hsh === 'diy' || hsh === 'bare') start(hsh); else if (hsh === 'rack') start('bare'); else if (SIZES[hsh]) start(SIZES[hsh].grp, { size: hsh }); else showStep(1);
+  var hsh = location.hash.replace('#', ''), hq = new URLSearchParams(hsh);
+  if (hq.get('cfg') && loadShared(hq)) { /* 공유 링크로 연 구성 */ } else if (hsh === 'tower' || hsh === 'diy' || hsh === 'bare') start(hsh); else if (hsh === 'rack') start('bare'); else if (SIZES[hsh]) start(SIZES[hsh].grp, { size: hsh }); else showStep(1);
   return { on3D: on3D, noGL: noGL, start: start, goStep: goStep, cfg: function () { return cfg; } };
 })();
