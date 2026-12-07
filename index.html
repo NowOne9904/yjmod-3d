@@ -398,7 +398,8 @@
   }
   const REAL = {
     tw:{ url: 'models/tower-chassis.glb', tower: true, geo: null, busy: false },
-    d4: { url: 'models/rack-4u-chassis.glb', x: -0.1, y: 0.919, z: 2.03, geo: null, busy: false },
+    // d4: Alphacool ES 4U 원본(재질별 메쉬 white · black, 상판 top 분리). 실패 시 기존 단일 메쉬로 대체
+    d4: { url: 'models/rack-4u-chassis-es.glb', alt: 'models/rack-4u-chassis.glb', x: -0.1, y: 0.919, z: 2.03, geo: null, busy: false },
     d2: { url: 'models/rack-2u-chassis.glb', z: 0.027, geo: null, busy: false },
   };
   let lastBuild = null,
@@ -416,8 +417,15 @@
         MODEL(r.url),
         (gl) => {
           let g = null;
+          const parts = {};
           gl.scene.updateMatrixWorld(true);
           gl.scene.traverse((o) => {
+            if (o.isMesh && /^(white|black|top)$/.test(o.name)) {
+              const q = o.geometry.clone();
+              q.applyMatrix4(o.matrixWorld);
+              q.deleteAttribute('normal');
+              parts[o.name] = q;
+            }
             if (o.isMesh && !g) {
               g = o.geometry.clone();
               if (g.attributes.position.normalized) {
@@ -456,6 +464,18 @@
           }
           g = toCreasedNormals(g, Math.PI / 6);
           g.computeBoundingSphere();
+          if (Object.keys(parts).length > 1) {
+            // 재질별 메쉬: 같은 변환을 적용해 g.parts에 보관 (g 자체는 첫 메쉬, 호환용)
+            g.parts = {};
+            for (const [k, q] of Object.entries(parts)) {
+              q.rotateY(Math.PI / 2);
+              q.scale(10, 10, 10);
+              q.translate(r.x || 0, r.y || 0, r.z);
+              const qq = toCreasedNormals(q, Math.PI / 6);
+              qq.computeBoundingSphere();
+              g.parts[k] = qq;
+            }
+          }
           r.geo = g;
           if (
             lastBuild &&
@@ -468,7 +488,10 @@
         undefined,
         () => {
           r.busy = false;
-          r.fail = true;
+          if (r.alt) {
+            r.url = r.alt;
+            r.alt = null;
+          } else r.fail = true;
         },
       );
     }
@@ -556,6 +579,8 @@
     novaReal: std(0x16171b, 0.65, 0.38),
     novaGrill: std(0x0e0f12, 0.55, 0.45),
     novaFin: std(0xa0612f, 0.9, 0.35),
+    esWhite: std(0xe9ebef, 0.55, 0.38),
+    esBlack: std(0x1c1d22, 0.5, 0.42),
     coolant: plastic(0x3a43ff, {
       roughness: 0.18,
       clearcoat: 1,
@@ -2176,7 +2201,18 @@
     target.set(0, H / 2, 0);
     CAT = 'chassis';
     const real = realChassis(cfg.size);
-    if (real) {
+    if (real && real.parts) {
+      // 조립 단계: 반투명 외형(내부 확인용). 마지막 단계: 실제 재질(흰 금속 · 검은 도장), 내부 보기에서는 상판만 숨김
+      const fin = !!cfg.final;
+      for (const [k, g] of Object.entries(real.parts)) {
+        const m = new THREE.Mesh(g, fin ? (k === 'black' ? M.esBlack : M.esWhite) : M.shellLite);
+        m.userData.cat = 'chassis';
+        if (k === 'top') m.userData.lid = true;
+        m.renderOrder = 2;
+        root.add(m);
+      }
+      lidVis();
+    } else if (real) {
       const m = new THREE.Mesh(real, cfg.size === 'd4' ? M.shellLite : M.shell);
       m.userData.cat = 'chassis';
       m.renderOrder = 2;
@@ -2638,9 +2674,17 @@
     rear: [-0.45, 0.5, -1.25],
     bottom: [0.7, -0.95, 0.85],
   };
+  // 내부 보기(위에서 내려다봄)에서는 상판(lid)을 숨겨 장착 부품이 보이게
+  function lidVis() {
+    root.traverse((o) => {
+      if (o.userData.lid) o.visible = lastView !== 'top';
+    });
+    dirty = true;
+  }
   function setView(v, instant) {
     if (!camera) return;
     lastView = v || lastView;
+    lidVis();
     const diag = Math.hypot(
         bounds.w + (bounds.ext || 0) * 1.2,
         Math.max(bounds.h, bounds.ext ? 3.95 : 0) * 0.8,
