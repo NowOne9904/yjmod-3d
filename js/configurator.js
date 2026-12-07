@@ -62,16 +62,19 @@ window.YJ = (function () {
   var UNIT = { count: '장', sockets: '개', disk: '개', hdd: '개' };
   function stepSet(k) { return k === 'count' ? countSet() : k === 'sockets' ? (cpuOf().single ? [1] : S.sockets) : k === 'disk' ? (cfg.size === 'd2' ? [1, 2, 4, 6] : [1, 2, 4, 8]) : S.hddSet.filter(function (n) { return n > 0; }); }
   var DISKS = [{ n: 1, tb: 7.68 }, { n: 2, tb: 15.36 }, { n: 4, tb: 30.72 }, { n: 8, tb: 61.44 }];
+  // id = 영재컴퓨터 쇼핑몰 제품 구성 페이지(shop/custom.php?id=…), 상단 메뉴와 같은 링크
+  var SHOP = 'https://www.yjmod.kr/shop/custom.php?id=';
   var PRODUCTS = [
-    { name: 'ASUS 4GPU SERVER', sub: 'Intel Xeon · 2U 공냉', size: 'u2', cpu: 'xeon', gpu: 4, wc: 'none', img: 'img/rack.webp' },
-    { name: 'ASUS 4GPU SERVER', sub: 'AMD EPYC · 2U 공냉', size: 'u2', cpu: 'epyc', gpu: 4, wc: 'none', img: 'img/rack.webp' },
-    { name: 'ASUS 8GPU SERVER', sub: 'Intel Xeon · 4U 공냉', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'none', img: 'img/rack.webp' },
-    { name: 'MITAC 8GPU SERVER', sub: 'AMD EPYC · 4U 공냉', size: 'u4', cpu: 'epyc', gpu: 8, wc: 'none', img: 'img/rack.webp' },
-    { name: 'MOBYDICK', sub: '4U 워터쿨링 GPU 서버', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
-    { name: 'DEVILRAY 6U', sub: 'Intel Xeon · 워터쿨링', size: 'u6', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
-    { name: 'DEVILRAY 6U', sub: 'AMD EPYC · 워터쿨링', size: 'u6', cpu: 'epyc', gpu: 8, wc: 'both', img: 'img/hero.webp' },
-    { name: 'YJMOD LIQUID SERVER', sub: 'Intel Xeon · 수냉 워크스테이션', size: 'full', cpu: 'xeon', gpu: 4, wc: 'both', img: 'img/tower.webp' },
-    { name: 'YJMOD TRX AIR GPU', sub: 'AMD EPYC · 공냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, wc: 'none', img: 'img/tower.webp' }
+    { id: 'PW26', name: 'ASUS 4GPU SERVER', sub: 'Intel Xeon · 2U 공냉', size: 'u2', cpu: 'xeon', gpu: 4, wc: 'none', img: 'img/rack.webp' },
+    { id: 'XN27', name: 'ASUS 4GPU SERVER', sub: 'AMD EPYC · 2U 공냉', size: 'u2', cpu: 'epyc', gpu: 4, wc: 'none', img: 'img/rack.webp' },
+    { id: 'TJ29', name: 'ASUS 8GPU SERVER', sub: 'Intel Xeon 6 · 4U 공냉', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'none', img: 'img/rack.webp' },
+    { id: 'DB30', name: 'ASUS 8GPU SERVER', sub: 'AMD EPYC · 4U 공냉', size: 'u4', cpu: 'epyc', gpu: 8, wc: 'none', img: 'img/rack.webp' },
+    { id: 'JF31', name: 'MITAC 8GPU SERVER', sub: 'Intel Xeon 6 · 4U 공냉', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'none', img: 'img/rack.webp' },
+    { id: 'FZ18', name: 'MOBYDICK', sub: '4U 워터쿨링 GPU 서버', size: 'u4', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
+    { id: 'PM23', name: 'DEVILRAY 6U', sub: 'Intel Xeon · 워터쿨링', size: 'u6', cpu: 'xeon', gpu: 8, wc: 'both', img: 'img/hero.webp' },
+    { id: 'NQ22', name: 'DEVILRAY 6U', sub: 'AMD EPYC · 워터쿨링', size: 'u6', cpu: 'epyc', gpu: 8, wc: 'both', img: 'img/hero.webp' },
+    { id: 'DX7', name: 'YJMOD LIQUID SERVER', sub: 'Intel Xeon W · 수냉 워크스테이션', size: 'full', cpu: 'xeon', gpu: 4, wc: 'both', img: 'img/tower.webp' },
+    { id: 'OV13', name: 'YJMOD TRX AIR GPU', sub: 'AMD Threadripper PRO · 공냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, wc: 'none', img: 'img/tower.webp' }
   ];
   var form = null, cfg = null, S = null, view = 'iso', dims = true, sub = 0;
   // 옵션 단계 (cat = 3D에서 강조할 부품 그룹)
@@ -216,7 +219,7 @@ window.YJ = (function () {
     var spec = '<dl class="spec mini">' + specRows().map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('') + '</dl>';
     h += grp('09', '추천 제품 · 구성 확인', 'YJMOD 판매 제품', recHTML() + '<p class="sub-h">지금 구성한 사양</p>' + spec + '<p class="disc disc-box"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5.5\"/><path d=\"M12 7.6v.2\" stroke-width=\"2.4\"/></svg><span>본 3D 시뮬레이션과 구성은 이해를 돕기 위한 참고용으로, 실제 제품의 외형 · 부품 배치 · 사양과 다를 수 있습니다. 부품 수급, 호환성 검증, 제조사 사양 변경 등의 사유로 일부 구성이 변경될 수 있으며, 최종 사양과 금액은 담당 엔지니어의 견적서로 확정됩니다.</span></p>');
     grp = grp0;
-    var GUIDE = ['설치할 공간에 맞는 크기를 고르세요. 3D에서 섀시가 강조됩니다.', '연산에 쓸 GPU 모델을 고르고, 오른쪽 − + 로 장착 수량을 조절하세요.', 'CPU 모델을 고르고, 오른쪽 − + 로 CPU 개수(싱글 · 듀얼)를 조절하세요.', '시스템 메모리 용량을 고르세요. CPU 채널에 맞춰 균등하게 장착합니다.', '빠른 작업용 NVMe SSD와 대용량 보관용 HDD를 고르세요. HDD는 쓰지 않아도 됩니다.', '서버 간 통신 · 스토리지 연결 속도를 고르세요. 멀티 노드 학습이면 InfiniBand를 권장합니다.', 'CPU와 GPU 각각의 쿨링 방식을 고르세요: 공냉 · 일체형 수냉 · 커스텀 수냉.', '출고 시 설치할 운영체제와 보증 기간을 고르세요.', '구성과 비슷한 YJMOD 제품을 확인하고 견적을 요청하세요.'];
+    var GUIDE = ['설치할 공간에 맞는 크기를 고르세요. 3D에서 섀시가 강조됩니다.', '연산에 쓸 GPU 모델을 고르고, 오른쪽 − + 로 장착 수량을 조절하세요.', 'CPU 모델을 고르고, 오른쪽 − + 로 CPU 개수(싱글 · 듀얼)를 조절하세요.', '시스템 메모리 용량을 고르세요. CPU 채널에 맞춰 균등하게 장착합니다.', '빠른 작업용 NVMe SSD와 대용량 보관용 HDD를 고르세요. HDD는 쓰지 않아도 됩니다.', '서버 간 통신 · 스토리지 연결 속도를 고르세요. 멀티 노드 학습이면 InfiniBand를 권장합니다.', 'CPU와 GPU 각각의 쿨링 방식을 고르세요: 공냉 · 일체형 수냉 · 커스텀 수냉.', '출고 시 설치할 운영체제와 보증 기간을 고르세요.', '구성과 비슷한 YJMOD 제품을 확인하고 견적을 요청하세요. 제품을 누르면 해당 제품의 구성 페이지가 새 창으로 열립니다.'];
     $('opts').innerHTML = all[sub].replace('</div>', '</div><p class="guide">' + GUIDE[sub] + '</p>');
     $('wizN').textContent = 'STEP ' + ('0' + (sub + 1)).slice(-2) + ' / ' + ('0' + STEPS.length).slice(-2);
     $('wizBar').style.width = ((sub + 1) / STEPS.length * 100) + '%';
@@ -278,7 +281,7 @@ window.YJ = (function () {
   $('opts').addEventListener('click', function (e) {
     var sb = e.target.closest('[data-st]'); if (sb) { if (sb.disabled) return; var sk = sb.dataset.st, set = stepSet(sk), ix = Math.max(0, set.indexOf(cfg[sk])) + +sb.dataset.d; if (ix < 0 || ix >= set.length) return; var sst = $('opts').scrollTop;
       cfg[sk] = set[ix]; fit(); renderOpts(); $('opts').scrollTop = sst; redraw(false, { count: 'gpu', sockets: 'cpu', disk: 'disk', hdd: 'disk' }[sk]); var nb = $('opts').querySelector('[data-st="' + sk + '"][data-d="' + sb.dataset.d + '"]'); if (nb && !nb.disabled) nb.focus(); return; }
-    var rc = e.target.closest('.rec'); if (rc) { loadProduct(+rc.dataset.rec); return; }
+    if (e.target.closest('.rec')) return; // 추천 제품은 링크로 제품 구성 페이지 이동
     var b = e.target.closest('[data-k]'); if (!b) return;
     var k = b.dataset.k, v = b.dataset.v, st = $('opts').scrollTop;
     cfg[k] = /^\d+$/.test(v) ? +v : v; picked[k] = true;
@@ -314,12 +317,8 @@ window.YJ = (function () {
   function recHTML() {
     return '<div class="recs">' + recommend().map(function (r, i) {
       var p = r.p;
-      return '<button type="button" class="rec" data-rec="' + PRODUCTS.indexOf(p) + '"><span class="ri" style="background-image:url(' + p.img + ')" aria-hidden="true"></span><span class="rt"><span class="rm">' + r.sc + '% 일치' + (i === 0 ? ' · 가장 비슷함' : '') + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></span><i aria-hidden="true">→</i></button>';
+      return '<a class="rec" href="' + SHOP + p.id + '" target="_blank" rel="noopener" title="' + esc(p.name) + ' 구성 페이지로 이동 (새 창)"><span class="ri" style="background-image:url(' + p.img + ')" aria-hidden="true"></span><span class="rt"><span class="rm">' + r.sc + '% 일치' + (i === 0 ? ' · 가장 비슷함' : '') + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.sub) + '</small></span><i aria-hidden="true">↗</i></a>';
     }).join('') + '</div>';
-  }
-  function loadProduct(i) {
-    var p = PRODUCTS[i];
-    start(SIZES[p.size].grp, { size: p.size, gpu: cfg.gpu, count: p.gpu, cpu: CPU_DEF[p.cpu], ram: cfg.ram, disk: cfg.disk, cool: p.wc === 'none' ? 'air' : 'water', wc: p.wc === 'none' ? 'both' : p.wc }, true);
   }
 
   document.querySelector('.views').addEventListener('click', function (e) {
@@ -331,7 +330,7 @@ window.YJ = (function () {
 
   function openSheet() {
     $('specList').innerHTML = specRows().map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd>'; }).join('');
-    $('sheetRecs').innerHTML = recHTML().replace(/<button type="button" class="rec"/g, '<div class="rec static"').replace(/<\/button>/g, '</div>');
+    $('sheetRecs').innerHTML = recHTML();
     $('sheet').hidden = false; $('sheetBg').hidden = false; setSteps(3); setTimeout(function () { $('fNm').focus(); }, 50);
   }
   function closeSheet() { $('sheet').hidden = true; $('sheetBg').hidden = true; setSteps(2); $('nextBtn').focus(); } $('closeSheet').addEventListener('click', closeSheet); $('sheetBg').addEventListener('click', closeSheet);

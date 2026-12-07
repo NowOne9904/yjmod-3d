@@ -169,16 +169,15 @@ h1, h2, h3, p { margin: 0 }
 .sub-h.fam { margin-top: 20px; font-weight: 700; color: var(--text) } .chips + .sub-h.fam { margin-top: 22px }
 .sub-h { margin-top: 18px; font-size: 13px; color: var(--sub) }
 .recs { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
-.rec { display: grid; grid-template-columns: 72px minmax(0, 1fr) 32px; align-items: center; gap: 14px; width: 100%; padding: 10px 12px 10px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper); text-align: left; transition: border-color .2s, box-shadow .2s }
-.rec:not(.static):hover { border-color: var(--blue); box-shadow: 0 8px 20px rgba(20, 24, 80, .08) }
+.rec { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 10px 12px 10px 10px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--paper); color: inherit; text-decoration: none; text-align: left; transition: border-color .2s, box-shadow .2s }
+.rec:hover { border-color: var(--blue); box-shadow: 0 8px 20px rgba(20, 24, 80, .08) }
 .ri { width: 72px; height: 56px; border-radius: 10px; background: var(--mist) center / 82% no-repeat }
 .rt { display: flex; flex-direction: column; min-width: 0 }
 .rm { font-size: 13px; font-weight: 700; color: var(--blue) }
 .rt b { font-size: 16px; font-weight: 700 }
 .rt small { font-size: 13px; color: var(--sub) }
 .rec i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); font-style: normal; font-size: 13px; color: var(--sub); transition: background .2s, color .2s, border-color .2s }
-.rec:not(.static):hover i { background: var(--blue); border-color: var(--blue); color: #fff }
-.rec.static { grid-template-columns: 72px minmax(0, 1fr) } .rec.static i { display: none }
+.rec:hover i { background: var(--blue); border-color: var(--blue); color: #fff }
 
 .sum { padding: 20px 24px calc(20px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--paper) }
 .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
