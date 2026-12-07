@@ -277,19 +277,23 @@
     const hole = !tw && S.u === 2 && REAL.d2.geo && lastBuild && lastBuild[1].size === 'd2',
       hy = hole ? 0.699 : Math.min(H - 0.25, 0.6),
       rz = hole ? -3.431 : -D / 2,
-      px = nx + sg * 1.95;
+      px = nx + sg * 1.95,
+      qg = hole ? partGeo('qdc') : null;
     for (const k of [0, 1]) {
       const sx = hole ? [-0.097, 0.456][k] : sg * (-W / 2 + 0.8 + k * 0.5),
         py = 3.3 - k * 1.1,
-        lz = Math.min(rz, nz) - 0.45 - (1 - k) * 0.45,
+        lz = Math.min(rz, nz) - 0.45 - (1 - k) * 0.45 - (qg ? 0.3 : 0),
         ox = sg * (-W / 2 - 0.12 - (1 - k) * 0.14),
         ry = hy + (1 - k) * 0.3;
-      C(0.09, 0.14, M.chrome, sx, hy, rz - 0.07, null, Math.PI / 2, 0, 0);
+      // 관통 홀: Alphacool ES BLH1A 벌크헤드 퀵 커넥터(13877). 패널면이 커플링 몸체와 너트 사이에 오도록 배치, 안팎 G1/4 끝이 배관 시작점
+      if (qg) for (const [kk, g] of Object.entries(qg.n)) add(g, kk === 'metal' ? M.chrome : M.black, F(sx, hy, rz + 0.08));
+      else C(0.09, 0.14, M.chrome, sx, hy, rz - 0.07, null, Math.PI / 2, 0, 0);
+      const z0 = qg ? rz - 0.37 : rz - 0.02;
       C(0.07, 0.12, M.chrome, px + sg * 0.06, py, nz, null, 0, 0, Math.PI / 2);
       hardline(
         [
-          V(sx, hy, rz - 0.02),
-          V(sx, hy, rz - 0.25),
+          V(sx, hy, z0),
+          V(sx, hy, z0 - (qg ? 0.2 : 0.23)),
           V(sx, ry, lz),
           V(ox, ry, lz),
           V(ox, py, lz),
@@ -313,6 +317,8 @@
     },
     // fan: Alphacool Core Stealth 120 × 120 × 25mm (13767). frame = 프레임, blade = 회전부. 축을 코드 기준(정면 +z)으로 돌리고 중심 원점
     fan: { url: 'models/alphacool-core-stealth-fan-120.glb', rot: [Math.PI / 2, 0, 0], center: true },
+    // qdc: Alphacool ES BLH1A 벌크헤드 퀵 커넥터 세트(13877), 결합 상태 86mm · Ø27mm. 축 = z(바깥쪽 -z), 중심 원점
+    qdc: { url: 'models/alphacool-es-blh1a-qdc.glb', center: true },
     // gpu6000: Alphacool ES RTX 6000 Ada 워터블록(13725, 브래킷 포함). cover = 카본 커버, metal = 니켈 터미널·나사.
     // 원본 원점 유지(raw). m 형상이 gpu() 로컬 기준: x = 두께(+x 블록), y = 높이(+y 카드 윗면), z = 길이(브래킷 -z)
     gpu6000: { url: 'models/alphacool-es-rtx6000ada-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
