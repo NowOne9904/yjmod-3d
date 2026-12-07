@@ -273,11 +273,13 @@
       grp.add(b);
     }
     // 호스: 서버 후면 커플러 → 뒤로 → 왼쪽 → 라디에이터 오른쪽 측면 포트(위 · 아래)
-    const hy = Math.min(H - 0.25, 0.6),
-      rz = -D / 2,
+    // 실제 2U 섀시(Alphacool ES 2U): 후면 패널의 호스 관통 홀 2개(Ø24mm, 패널 높이 70mm)로 호스를 뺌. 위치는 섀시 모델 실측
+    const hole = !tw && S.u === 2 && REAL.d2.geo && lastBuild && lastBuild[1].size === 'd2',
+      hy = hole ? 0.699 : Math.min(H - 0.25, 0.6),
+      rz = hole ? -3.431 : -D / 2,
       px = nx + sg * 1.95;
     for (const k of [0, 1]) {
-      const sx = sg * (-W / 2 + 0.8 + k * 0.5),
+      const sx = hole ? [-0.097, 0.456][k] : sg * (-W / 2 + 0.8 + k * 0.5),
         py = 3.3 - k * 1.1,
         lz = Math.min(rz, nz) - 0.45 - (1 - k) * 0.45,
         ox = sg * (-W / 2 - 0.12 - (1 - k) * 0.14),
