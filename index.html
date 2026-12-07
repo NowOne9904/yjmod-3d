@@ -302,8 +302,87 @@
     CAT = CATp;
     return { extW: 3.2 };
   }
+  // 실물 부품 모델(제조사 STEP 기반, 내부 부품 제거 · 폴리곤 경량화). 메쉬 이름 = 재질 역할(dark · metal · acryl · logo)
+  // res: Alphacool Core DDCzero 플랫 리저버 + DDCzero 펌프(14568), 실측 65 × 44 × 145mm. G1/4 포트 위치는 원본 모델 기준
+  const PART = {
+    res: {
+      url: 'models/alphacool-ddczero-flat-res.glb',
+      ports: { top: [0.15, 0.695, 0], side: [0.295, 0.56, 0], rear: [0, 0.55, -0.145] },
+    },
+  };
+  function partGeo(key) {
+    const r = PART[key];
+    if (!r || r.fail) return null;
+    if (r.geo) return r.geo;
+    if (r.busy) return null;
+    r.busy = true;
+    const ld = new GLTFLoader();
+    ld.setMeshoptDecoder(MeshoptDecoder);
+    ld.load(
+      MODEL(r.url),
+      (gl) => {
+        const raw = {},
+          box = new THREE.Box3();
+        gl.scene.updateMatrixWorld(true);
+        gl.scene.traverse((o) => {
+          if (!o.isMesh) return;
+          const g = o.geometry.clone();
+          const p = g.attributes.position;
+          if (p.normalized || !(p.array instanceof Float32Array)) {
+            const f = new Float32Array(p.count * 3);
+            for (let i = 0; i < p.count; i++) {
+              f[i * 3] = p.getX(i);
+              f[i * 3 + 1] = p.getY(i);
+              f[i * 3 + 2] = p.getZ(i);
+            }
+            g.setAttribute('position', new THREE.BufferAttribute(f, 3));
+          }
+          g.applyMatrix4(o.matrixWorld);
+          g.scale(10, 10, 10);
+          g.deleteAttribute('normal');
+          g.computeBoundingBox();
+          box.union(g.boundingBox);
+          raw[o.name.replace(/\.\d+$/, '')] = g;
+        });
+        // 원점: 바닥 중앙. n = 원본 방향, m = x 반전(좌우 대칭 배치용, 삼각형 감김 순서도 뒤집음)
+        const c = box.getCenter(V(0, 0, 0)),
+          off = V(-c.x, -box.min.y, -c.z),
+          geo = { n: {}, m: {}, h: box.max.y - box.min.y, ports: {} };
+        for (const [k, g0] of Object.entries(raw)) {
+          g0.translate(off.x, off.y, off.z);
+          const gm = g0.clone();
+          gm.scale(-1, 1, 1);
+          if (gm.index) {
+            const a = gm.index.array;
+            for (let i = 0; i < a.length; i += 3) {
+              const t = a[i + 1];
+              a[i + 1] = a[i + 2];
+              a[i + 2] = t;
+            }
+          }
+          for (const [s, g] of [
+            ['n', g0],
+            ['m', gm],
+          ]) {
+            const gg = toCreasedNormals(g, Math.PI / 6);
+            gg.computeBoundingSphere();
+            geo[s][k] = gg;
+          }
+        }
+        for (const [k, q] of Object.entries(r.ports || {})) geo.ports[k] = V(q[0] + off.x, q[1] + off.y, q[2] + off.z);
+        r.geo = geo;
+        if (lastBuild) window.YJ3D.build(...lastBuild);
+      },
+      undefined,
+      () => {
+        r.busy = false;
+        r.fail = true;
+      },
+    );
+    return null;
+  }
   const REAL = {
-    tw: { url: 'models/tower-chassis.glb', tower: true, geo: null, busy: false },
+    tw:{ url: 'models/tower-chassis.glb', tower: true, geo: null, busy: false },
     d4: { url: 'models/rack-4u-chassis.glb', x: -0.1, y: 0.919, z: 2.03, geo: null, busy: false },
     d2: { url: 'models/rack-2u-chassis.glb', z: 0.027, geo: null, busy: false },
   };
@@ -1091,6 +1170,27 @@
         a: { p: V(x - 0.09, top, z), d: up },
         b: { p: V(x + 0.09, top, z), d: up },
         side: (y) => ({ p: V(x, Math.min(Math.max(y, y0 + 0.08), top - 0.08), z - 0.18), d: V(0, 0, -1) }),
+      };
+    }
+    // 커스텀 수냉 · 높이 여유가 있을 때(145mm): 실물 Alphacool DDCzero 플랫 리저버. 측면 포트가 섀시 안쪽을 보도록 좌우 반전 선택
+    const rg = rh >= 0.9 ? partGeo('res') : null;
+    if (rg) {
+      const s = x > 0 ? 'm' : 'n',
+        sx = s === 'm' ? -1 : 1,
+        P = F(x, y0, z),
+        real = !!(lastBuild && lastBuild[1].final),
+        mat = { dark: real ? M.novaReal : M.pt, metal: M.chrome, acryl: M.acryl, logo: M.white };
+      for (const [k, g] of Object.entries(rg[s])) add(g, mat[k] || M.pt, P);
+      const pt = (k) => {
+          const q = rg.ports[k];
+          return V(x + sx * q.x, y0 + q.y, z + q.z);
+        },
+        rear = pt('rear');
+      return {
+        top: y0 + rg.h,
+        a: { p: pt('top'), d: V(0, 1, 0) },
+        b: { p: pt('side'), d: V(sx, 0, 0) },
+        side: () => ({ p: rear.clone(), d: V(0, 0, -1) }),
       };
     }
     B(0.38, 0.18, 0.38, M.pt, x, y0 + 0.09, z);
