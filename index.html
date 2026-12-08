@@ -322,6 +322,9 @@
     // gpu6000: Alphacool ES RTX 6000 Ada 워터블록(13725, 브래킷 포함). cover = 카본 커버, metal = 니켈 터미널·나사.
     // 원본 원점 유지(raw). m 형상이 gpu() 로컬 기준: x = 두께(+x 블록), y = 높이(+y 카드 윗면), z = 길이(브래킷 -z)
     gpu6000: { url: 'models/alphacool-es-rtx6000ada-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    // Alphacool ES 1슬롯 블록(브래킷 포함, 기판·서멀패드 제외). 좌표 = 제조사 STEP 기준 mm(-X 브래킷, +X 포트, -Y PCIe, Z=0 백플레이트 바닥)
+    gpu5090: { url: 'models/alphacool-es-rtx5090-10292-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    gpu4090: { url: 'models/alphacool-es-rtx4090-13395-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
   };
   function partGeo(key) {
     const r = PART[key];
@@ -1071,11 +1074,30 @@
     }
   }
   // GPU: 로컬 x = 두께(PCB가 -x), y = 카드 높이(PCIe 단자가 -y), z = 길이(브래킷이 -z)
+  const ES_GPU = {
+    r5090: { part: 'gpu5090', pcb: [-129.1, 109.3, -76.1, 66.6], zm: 5.9, fy: -74.7, bx: -134.7, px: 127.2, pz: 11.55, ports: [[10], [44]] },
+    r4090: { part: 'gpu4090', pcb: [-98.7, 100.1, -71.8, 60.6], zm: 6.7, fy: -71.6, bx: -110.85, px: 109.7, pz: 7.0, ports: [[2.0], [23.0]] },
+  };
   function gpu(P, o) {
     const { len, h, th, water, style } = o,
       pcbX = -th / 2 + 0.03,
       // RTX 6000 Ada 수냉: Alphacool 공식 ES 블록(1슬롯, 브래킷 포함)을 쓰고 포트는 카드 끝(+z) 방향
-      es = water && o.es && lastBuild && lastBuild[1].gpu === 'a6000ada' && len > 2 ? partGeo('gpu6000') : null;
+      es = water && o.es && lastBuild && lastBuild[1].gpu === 'a6000ada' && len > 2 ? partGeo('gpu6000') : null,
+      // RTX 5090(GIGABYTE GAMING OC 기판용 10292) · RTX 4090(레퍼런스 기판용 13395): 측정 기판 범위·브래킷·포트(mm)
+      ek = water && o.es && lastBuild && ES_GPU[lastBuild[1].gpu],
+      eg = ek ? partGeo(ek.part) : null;
+    if (eg) {
+      const k = ek,
+        Q = F(pcbX - k.zm / 100, -h / 2 - 0.0425 - k.fy / 100, -len / 2 - 0.01 - k.bx / 100, 0, 0, 0, P),
+        [x0, x1, y0, y1] = k.pcb,
+        real = !!lastBuild[1].final,
+        mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black };
+      B(0.016, (y1 - y0) / 100, (x1 - x0) / 100, M.pcb, k.zm / 100, (y0 + y1) / 200, (x0 + x1) / 200, Q);
+      B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
+      for (const [n, g] of Object.entries(eg.m)) add(g, mat[n] || M.pt, Q);
+      const fw = wd(P, 0, 0, 1);
+      return k.ports.map(([y]) => ({ p: wp(Q, k.pz / 100, y / 100, k.px / 100), d: fw }));
+    }
     B(0.016, h * 0.9, len * 0.97, M.pcb, pcbX, -h * 0.03, 0, P);
     B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
     B(0.012, h * 0.94, len * 0.97, M.pt, pcbX - 0.018, 0, 0, P);
