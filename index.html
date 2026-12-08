@@ -325,6 +325,9 @@
     // Alphacool ES 1슬롯 블록(브래킷 포함, 기판·서멀패드 제외). 좌표 = 제조사 STEP 기준 mm(-X 브래킷, +X 포트, -Y PCIe, Z=0 백플레이트 바닥)
     gpu5090: { url: 'models/alphacool-es-rtx5090-10292-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     gpu4090: { url: 'models/alphacool-es-rtx4090-13395-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    gpuPro6000: { url: 'models/alphacool-es-rtxpro6000-ws-5100182-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
+    esJet: { url: 'models/alphacool-es-jet-1u-10229.glb', raw: true },
   };
   function partGeo(key) {
     const r = PART[key];
@@ -790,12 +793,20 @@
     at(0.13, M.black, G.cyl, 0.056, 0.006);
   }
   const ext = (q, k = 0.14) => q.p.clone().addScaledVector(q.d, k);
+  // 측면 포트(ES Jet 등): 포트에서 뻗은 뒤 첫 경유점까지 두 축 이상이 다르면 수직 → 수평 꺾임점 하나를 넣어 사선 배관을 막음
+  const sideCorner = (q, mids, o) => {
+    if (!q.side) return [];
+    const e = ext(q),
+      m = mids.length ? V(...mids[0]) : ext(o),
+      n = [e.x - m.x, e.y - m.y, e.z - m.z].filter((d) => Math.abs(d) > 1e-4).length;
+    return n >= 2 ? [V(e.x, m.y, e.z)] : [];
+  };
   let LOOP = 'custom';
   function pipe(a, mids, b, r = 0.042) {
     if (LOOP === 'aio') {
       // 일체형: 검정 고무 소프트 튜브, 부드러운 곡선
       const hr = S && S.u === 2 ? 0.045 : 0.06; // 일체형 소프트 호스: 같은 경로 정리 + 큰 곡률 반경(최소 굽힘 반경 고려)
-      hardline([a.p.clone(), ext(a, 0.14), ...mids.map((m) => V(...m)), ext(b, 0.14), b.p.clone()], hr, M.hose, 0.3);
+      hardline([a.p.clone(), ext(a, 0.14), ...sideCorner(a, mids, b), ...mids.map((m) => V(...m)), ...sideCorner(b, mids.slice().reverse(), a).reverse(), ext(b, 0.14), b.p.clone()], hr, M.hose, 0.3);
       for (const q of [a, b])
         add(
           G.cyl,
@@ -810,7 +821,7 @@
     }
     fitting(a);
     fitting(b);
-    hardline([a.p.clone(), ext(a), ...mids.map((m) => V(...m)), ext(b), b.p.clone()], r);
+    hardline([a.p.clone(), ext(a), ...sideCorner(a, mids, b), ...mids.map((m) => V(...m)), ...sideCorner(b, mids.slice().reverse(), a).reverse(), ext(b), b.p.clone()], r);
   }
 
   // ── 부품 ──
@@ -1037,7 +1048,21 @@
     B(0.012, 0.1, 0.1, M.chip, -0.045, 0.2, 0.5, P);
     for (let i = 0; i < 5; i++) B(0.15, 0.01, 0.01, M.black, 0, -0.25 + i * 0.02, -len / 2 - 0.012, P);
   }
-  function cpuWater(P) {
+  // ES Jet 1U 소켓 호환: Xeon 6 6700P(LGA4710) · Xeon W-3500(LGA4677) · EPYC 9005(SP5). 6900P(LGA7529) · TR PRO(sTR5)는 미지원 → 기존 형상
+  const ES_JET_CPU = new Set(['x6767p', 'w3595', 'e9965', 'e9755', 'e9655', 'e9555', 'e9355']);
+  function cpuWater(P, o = {}) {
+    const jg = o.es && lastBuild && ES_JET_CPU.has(lastBuild[1].cpu) ? partGeo('esJet') : null;
+    if (jg) {
+      const real = !!lastBuild[1].final,
+        mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: real ? M.black : M.ptL },
+        Q = F(0, 0.046, 0, 0, 0, 0, P);
+      for (const [n, g] of Object.entries(jg.n)) add(g, mat[n] || M.pt, Q);
+      const fw = wd(P, 0, 0, 1);
+      return [
+        { p: wp(Q, 0.12, 0.1, 0.5925), d: fw, side: true },
+        { p: wp(Q, -0.12, 0.1, 0.5925), d: fw, side: true },
+      ];
+    }
     B(0.82, 0.03, 0.96, M.alu, 0, 0.015, 0, P);
     B(0.7, 0.05, 0.9, M.ptL, 0, 0.055, 0, P);
     B(0.66, 0.12, 0.86, M.pt, 0, 0.14, 0, P);
@@ -1075,8 +1100,18 @@
   }
   // GPU: 로컬 x = 두께(PCB가 -x), y = 카드 높이(PCIe 단자가 -y), z = 길이(브래킷이 -z)
   const ES_GPU = {
-    r5090: { part: 'gpu5090', pcb: [-129.1, 109.3, -76.1, 66.6], zm: 5.9, fy: -74.7, bx: -134.7, px: 127.2, pz: 11.55, ports: [[10], [44]] },
-    r4090: { part: 'gpu4090', pcb: [-98.7, 100.1, -71.8, 60.6], zm: 6.7, fy: -71.6, bx: -110.85, px: 109.7, pz: 7.0, ports: [[2.0], [23.0]] },
+    r5090: { part: 'gpu5090', pcb: [[-129.1, 109.3, -76.1, 66.6, 5.9]], zm: 5.9, fy: -74.7, bx: -134.7, px: 127.2, pz: 11.55, ports: [[10], [44]] },
+    r4090: { part: 'gpu4090', pcb: [[-98.7, 100.1, -71.8, 60.6, 6.7]], zm: 6.7, fy: -71.6, bx: -110.85, px: 109.7, pz: 7.0, ports: [[2.0], [23.0]] },
+    // RTX PRO 6000 Blackwell Workstation(5100182, 1.5슬롯 · 후면 포트): 기판이 메인 · PCIe · DP 3장으로 나뉨
+    pro6000: {
+      part: 'gpuPro6000',
+      pcb: [
+        [-23.4, 93.8, -61.4, 62.6, 9.7],
+        [-85.1, 24.0, -66.2, -24.4, 7.2],
+        [-116.9, -89.1, -60.7, 23.5, 9.4],
+      ],
+      zm: 9.7, fy: -65.7, bx: -129.2, px: 116.0, pz: 19.5, ports: [[-34], [-2]],
+    },
   };
   function gpu(P, o) {
     const { len, h, th, water, style } = o,
@@ -1089,10 +1124,9 @@
     if (eg) {
       const k = ek,
         Q = F(pcbX - k.zm / 100, -h / 2 - 0.0425 - k.fy / 100, -len / 2 - 0.01 - k.bx / 100, 0, 0, 0, P),
-        [x0, x1, y0, y1] = k.pcb,
         real = !!lastBuild[1].final,
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black };
-      B(0.016, (y1 - y0) / 100, (x1 - x0) / 100, M.pcb, k.zm / 100, (y0 + y1) / 200, (x0 + x1) / 200, Q);
+      for (const [x0, x1, y0, y1, z] of k.pcb) B(0.016, (y1 - y0) / 100, (x1 - x0) / 100, M.pcb, z / 100, (y0 + y1) / 200, (x0 + x1) / 200, Q);
       B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
       for (const [n, g] of Object.entries(eg.m)) add(g, mat[n] || M.pt, Q);
       const fw = wd(P, 0, 0, 1);
@@ -1435,7 +1469,7 @@
       CAT = 'cpu';
       const P = F(sx, 0.08, cz);
       socket(P);
-      if (wCpu) cpuPorts.push(cpuWater(P));
+      if (wCpu) cpuPorts.push(cpuWater(P, { es: true }));
       else cpuAirServer(P, hh);
       CAT = 'ram';
       const order = [];
@@ -2384,7 +2418,7 @@
       CAT = 'cpu';
       const P = F(scx, 0.09, z);
       socket(P);
-      if (wCpu) cpuPorts.push(cpuWater(P));
+      if (wCpu) cpuPorts.push(cpuWater(P, { es: true }));
       else cpuAirServer(P, hh);
       CAT = 'ram';
       for (let k = 0; k < 4; k++)
@@ -2476,7 +2510,7 @@
         if (!cfg.gpuSlim) occ.add(i + 1);
         const x = ALN ? slotX(i) - th / 2 + 0.03 : slotX(i) + th / 2 - 0.03;
         cardX.push(x);
-        gPorts.push(gpu(F(x, 0.15 + gh / 2, gz), { len, h: gh, th, water: wGpu, style: ax ? 'axial' : lk }));
+        gPorts.push(gpu(F(x, 0.15 + gh / 2, gz), { len, h: gh, th, water: wGpu, style: ax ? 'axial' : lk, es: true }));
       });
       CAT = 'net';
       if (cfg.netCards) {
