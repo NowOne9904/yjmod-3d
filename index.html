@@ -408,7 +408,8 @@
     tw:{ url: 'models/tower-chassis.glb', tower: true, geo: null, busy: false },
     // d4: Alphacool ES 4U 원본(재질별 메쉬 white · black, 상판 top 분리). 실패 시 기존 단일 메쉬로 대체
     d4: { url: 'models/rack-4u-chassis-es.glb', alt: 'models/rack-4u-chassis.glb', x: -0.1, y: 0.919, z: 2.03, geo: null, busy: false },
-    d2: { url: 'models/rack-2u-chassis.glb', z: 0.027, geo: null, busy: false },
+    // d2: Alphacool ES 2U 원본(재질별 메쉬 white · black, 상판 top 분리). 실패 시 기존 단일 메쉬로 대체
+    d2: { url: 'models/rack-2u-chassis-es.glb', alt: 'models/rack-2u-chassis.glb', z: 0.027, geo: null, busy: false },
   };
   let lastBuild = null,
     MIR = false,

@@ -272,7 +272,7 @@ window.YJ = (function () {
     var t = three(); if (t) t.power(on, wc() !== 'none');
   }
   $('pwrBtn').addEventListener('click', function () { if (!this.disabled) setPower(!power); });
-  function goSub(i) { var was = sub === STEPS.length - 1; sub = Math.max(0, Math.min(STEPS.length - 1, i)); renderOpts(); $('opts').scrollTop = 0; var t = three(); if (t) t.focus(STEPS[sub].cat); if (was !== (sub === STEPS.length - 1) && novaReq()) redraw(false); }
+  function goSub(i) { var was = sub === STEPS.length - 1; sub = Math.max(0, Math.min(STEPS.length - 1, i)); renderOpts(); $('opts').scrollTop = 0; var t = three(); if (t) t.focus(STEPS[sub].cat); if (was !== (sub === STEPS.length - 1)) redraw(false); }
   // 단계 탭: 마우스 드래그 · 휠(가로)로 슬라이드
   (function () {
     var el = $('wizTabs'), down = false, sx = 0, sl = 0, moved = false;
