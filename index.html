@@ -294,6 +294,8 @@
         [
           V(sx, hy, z0),
           V(sx, hy, z0 - (qg ? 0.2 : 0.23)),
+          // 위쪽 호스는 커플러 바로 뒤에서 먼저 올라간 뒤 뒤로 빠짐 → 아래 호스의 가로 구간과 엇갈리지 않음
+          V(sx, ry, z0 - (qg ? 0.2 : 0.23) - 0.05),
           V(sx, ry, lz),
           V(ox, ry, lz),
           V(ox, py, lz),
@@ -803,6 +805,32 @@
   };
   // GPU 병렬 분배: 입수(IN) 레일과 출수(OUT) 레일을 분리. 카드 끝(+z) 포트(ES 블록)는 레일을 앞에 두고 소프트 호스로 연결,
   // 상면 포트(기본 블록)는 앞 포트 = IN, 뒤 포트 = OUT 레일에 피팅이 바로 꽂힘. 반환 A = IN 레일 입구, Bq = OUT 레일 출구
+  // 두 꺾은선 사이 최소 거리가 lim 미만인지(양 끝 포트 근처는 제외) - 배관 높이 선택용
+  function segDist(p1, q1, p2, q2) {
+    const d1 = q1.clone().sub(p1),
+      d2 = q2.clone().sub(p2),
+      r = p1.clone().sub(p2),
+      a = d1.lengthSq() || 1e-9,
+      e = d2.lengthSq() || 1e-9,
+      f = d2.dot(r),
+      c = d1.dot(r),
+      b = d1.dot(d2),
+      den = a * e - b * b;
+    let s = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0,
+      t = (b * s + f) / e;
+    if (t < 0) (t = 0), (s = Math.min(1, Math.max(0, -c / a)));
+    else if (t > 1) (t = 1), (s = Math.min(1, Math.max(0, (b - c) / a)));
+    return p1.clone().addScaledVector(d1, s).distanceTo(p2.clone().addScaledVector(d2, t));
+  }
+  function polyNear(P, Q, lim) {
+    const ends = [P[0], P[P.length - 1], Q[0], Q[Q.length - 1]];
+    for (let i = 0; i < P.length - 1; i++)
+      for (let j = 0; j < Q.length - 1; j++) {
+        if (segDist(P[i], P[i + 1], Q[j], Q[j + 1]) >= lim) continue;
+        if (!ends.some((v) => v.distanceTo(P[i]) < 0.15 && v.distanceTo(P[i + 1]) < 0.15)) return true;
+      }
+    return false;
+  }
   function gpuManifold(gPorts, cardX, lift = 0.2, rhTop = 0.2) {
     const cards = gPorts.filter((c) => c && c.length > 1),
       ps = cards.flat(),
@@ -833,7 +861,8 @@
         fitting(r);
         hardline([ext(q, 0.13), ext(r, 0.13)], 0.05, M.hose);
       });
-      return { A: { p: V(x1m - 0.08, yLo, mz + 0.07), d: fwd }, Bq: { p: V(x1m - 0.08, yHi, mz + 0.07), d: fwd } };
+      // 입수 · 출수 배출구를 x로 0.14 엇갈리게 둠 → 두 호스의 세로 구간이 같은 선 위에 겹치지 않음
+      return { A: { p: V(x1m - 0.08, yLo, mz + 0.07), d: fwd }, Bq: { p: V(x1m - 0.22, yHi, mz + 0.07), d: fwd } };
     }
     const py = Math.max(...ps.map((q) => q.p.y)),
       zIn = Math.max(cards[0][0].p.z, cards[0][1].p.z),
@@ -1686,15 +1715,27 @@
         const a1 = ext(A),
           rz1 = radR.p.z - 0.14,
           yD = Math.min(H - 0.07, Math.max(a1.y, lineY + 0.12));
-        pipe(
-          radR,
-          [
-            [a1.x, radR.p.y, rz1],
-            [a1.x, yD, rz1],
-            [a1.x, yD, a1.z],
-          ],
-          A,
-        );
+        // CPU 배관(lineY) 위로 넘어갈 높이가 없으면 라디에이터 쪽 측면을 따라 낮게 뒤로 보낸 뒤 매니폴드로 (CPU 배관과 교차 없음)
+        if (yD < lineY + 0.1)
+          pipe(
+            radR,
+            [
+              [radR.p.x, radR.p.y, rz1],
+              [radR.p.x, radR.p.y, a1.z],
+              [a1.x, radR.p.y, a1.z],
+            ],
+            A,
+          );
+        else
+          pipe(
+            radR,
+            [
+              [a1.x, radR.p.y, rz1],
+              [a1.x, yD, rz1],
+              [a1.x, yD, a1.z],
+            ],
+            A,
+          );
         const b1 = ext(Bq),
           inq = res.side(Math.min(b1.y, res.top - 0.12)),
           ie = ext(inq);
@@ -1709,15 +1750,29 @@
       } else {
         const rb = res.b.p,
           rz1 = radR.p.z - 0.14;
-        pipe(
-          radR,
-          [
-            [radR.p.x, yHi, rz1],
-            [rb.x, yHi, rz1],
-            [rb.x, yHi, rb.z],
-          ],
-          res.b,
-        );
+        // CPU 배관 위로 넘어갈 높이가 없으면 라디에이터 쪽 측면을 따라 낮게 뒤로 → 리저버 측면 포트 (CPU 배관과 교차 없음)
+        if (yHi < lineY + 0.1) {
+          const inq = res.side(Math.min(radR.p.y, res.top - 0.12)),
+            ie = ext(inq);
+          pipe(
+            radR,
+            [
+              [radR.p.x, radR.p.y, rz1],
+              [radR.p.x, radR.p.y, ie.z],
+              [ie.x, radR.p.y, ie.z],
+            ],
+            inq,
+          );
+        } else
+          pipe(
+            radR,
+            [
+              [radR.p.x, yHi, rz1],
+              [rb.x, yHi, rz1],
+              [rb.x, yHi, rb.z],
+            ],
+            res.b,
+          );
       }
     }
     flush();
@@ -2561,12 +2616,15 @@
             : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6)),
         Y0 = H - 0.07;
       let k = 0;
+      const PINS = [],
+        DRAWN = [],
+        RIS = [];
       const route = (A, Bq) => {
         const a = ext(A),
           e = ext(Bq),
           ln = k++;
         if (U2) {
-          const Y = [0.6, 0.69, 0.78][ln % 3],
+          const Y1 = [0.6, 0.675, 0.75, 0.825][ln % 4], // 2U 배관 높이 4단: 이미 그린 배관과 겹치지 않는 높이를 아래에서 고름
             r = 0.06,
             hit = (x0, z0, x1, z1) =>
               OBS.some(
@@ -2575,6 +2633,16 @@
                   Math.min(x0, x1) < o.x1 + r &&
                   Math.max(z0, z1) > o.z0 - r &&
                   Math.min(z0, z1) < o.z1 + r,
+              ) ||
+              // 다른 배관이 세로로 올라오는 자리(PINS)를 가로지르지 않음
+              PINS.some(
+                (p) =>
+                  Math.hypot(p.x - a.x, p.z - a.z) > 0.01 &&
+                  Math.hypot(p.x - e.x, p.z - e.z) > 0.01 &&
+                  Math.max(x0, x1) > p.x - 0.1 &&
+                  Math.min(x0, x1) < p.x + 0.1 &&
+                  Math.max(z0, z1) > p.z - 0.1 &&
+                  Math.min(z0, z1) < p.z + 0.1,
               );
           const C = [[[e.x, a.z]], [[a.x, e.z]]];
           OBS.forEach((o) => {
@@ -2606,22 +2674,38 @@
             }
             return true;
           };
-          const best = C.filter(ok).sort((m, n) => len2(m) - len2(n))[0] || C[0];
+          // 짧은 경로부터 × 높이 4단: 이미 그린 배관과 겹치지 않는 첫 조합
+          const okC = C.filter(ok).sort((m, n) => len2(m) - len2(n)),
+            path = (y, c) => [A.p, a, V(a.x, y, a.z), ...c.map((t) => V(t[0], y, t[1])), V(e.x, y, e.z), e, Bq.p],
+            lv = [0, 1, 2, 3].map((i) => [0.6, 0.675, 0.75, 0.825][(ln + i) % 4]);
+          let best = okC[0] || C[0],
+            Y = Y1;
+          found: for (const c of okC)
+            for (const y of lv)
+              if (!DRAWN.some((q) => polyNear(path(y, c), q, 0.07))) {
+                best = c;
+                Y = y;
+                break found;
+              }
+          DRAWN.push(path(Y, best));
           pipe(A, [[a.x, Y, a.z], ...best.map((t) => [t[0], Y, t[1]]), [e.x, Y, e.z]], Bq, 0.032);
         } else {
-          const Y = Y0 - (ln % 3) * 0.09;
-          pipe(
-            A,
-            [
-              [a.x, Y, a.z],
-              [e.x, Y, a.z],
-              [e.x, Y, e.z],
-            ],
-            Bq,
-          );
+          // 높이 4단 × 꺾는 모양(x 먼저 / z 먼저 / 중간에서 z·x로 한 번 더 꺾기) 후보 중 이미 그린 배관과 0.11 이상 떨어지는 첫 경로 사용
+          const zm = (a.z + e.z) / 2,
+            xm = (a.x + e.x) / 2,
+            mid = (Y, zf) => (zf === 0 ? [V(e.x, Y, a.z)] : zf === 1 ? [V(a.x, Y, e.z)] : zf === 2 ? [V(a.x, Y, zm), V(e.x, Y, zm)] : [V(xm, Y, a.z), V(xm, Y, e.z)]),
+            path = (Y, zf) => [A.p, a, V(a.x, Y, a.z), ...mid(Y, zf), V(e.x, Y, e.z), e, Bq.p],
+            cand = [];
+          [0, 1, 2, 3].forEach((i) => [0, 1, 2, 3].forEach((zf) => cand.push([Y0 - ((ln + i) % 4) * 0.1, zf])));
+          // 아직 연결하지 않은 CPU 포트의 세로 배관 자리(RIS)도 피함
+          const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.22, r.z)]), // 나중 배관은 맨 위 단보다 낮은 단을 쓰므로 세로 자리는 그 높이까지만
+            [Y, zf] = cand.find(([y, z]) => ![...DRAWN, ...ris].some((q) => polyNear(path(y, z), q, 0.11))) || cand[0];
+          DRAWN.push(path(Y, zf));
+          pipe(A, [[a.x, Y, a.z], ...mid(Y, zf).map((v) => v.toArray()), [e.x, Y, e.z]], Bq);
         }
       };
       let prev = res.a;
+      if (wCpu) RIS.push(...cpuPorts.flat().map((q) => ext(q)));
       if (wCpu) {
         cpuPorts.forEach((cp) => {
           route(prev, cp[0]);
@@ -2648,6 +2732,7 @@
           py = Math.min(y1b - 0.08, H - 0.2),
           tA = { p: V(bx + 0.07, py, zA), d: sx },
           tB = { p: V(bx + 0.07, py, zB), d: sx };
+        PINS.push(ext(tA), ext(tB));
         route(radR, tA);
         route(tB, res.b);
       } else if (wGpu && gPorts.flat().filter(Boolean).length) {
