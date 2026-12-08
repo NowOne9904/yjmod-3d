@@ -302,7 +302,7 @@
           V(ox, py, nz),
           V(px + sg * 0.02, py, nz),
         ],
-        0.07,
+        HOSE_R,
         M.hose,
         0.35,
       );
@@ -784,15 +784,19 @@
     m.userData.cat = CAT;
     root.add(m);
   }
-  function fitting(q) {
-    // 컴프레션 피팅: 육각 너트 + 고무 링 + 크롬 칼라 (알파쿨 실물 형태)
-    const qq = new THREE.Quaternion().setFromUnitVectors(YUP, q.d),
-      at = (k, mat, geo, r, h) =>
-        add(geo, mat, new THREE.Matrix4().compose(q.p.clone().addScaledVector(q.d, k), qq, V(r, h, r)));
+  // 서버 수냉 배관: 아크릴 하드라인 대신 산업용 검정 소프트 튜브(Alphacool ES TPV · EPDM 16/10mm, 외경 16mm)
+  const HOSE_R = 0.08;
+  function fitting(q, r) {
+    // 소프트 튜브용 컴프레션 피팅: 육각 G1/4 + 크롬 유니언 너트 (튜브 외경에 맞춰 크기 조정). forEach 인덱스가 넘어와도 기본 크기 사용
+    const hr = typeof r === 'number' && r > 0.02 && r < 0.2 ? r : HOSE_R,
+      k2 = (hr + 0.034) / 0.076,
+      qq = new THREE.Quaternion().setFromUnitVectors(YUP, q.d),
+      at = (k, mat, geo, rr, h) =>
+        add(geo, mat, new THREE.Matrix4().compose(q.p.clone().addScaledVector(q.d, k), qq, V(rr, h, rr)));
     at(0.02, M.chrome, G.hex, 0.078, 0.04);
     at(0.046, M.black, G.cyl, 0.066, 0.012);
-    at(0.09, M.chrome, G.cyl, 0.064, 0.076);
-    at(0.13, M.black, G.cyl, 0.056, 0.006);
+    at(0.09, M.chrome, G.cyl, 0.064 * k2, 0.076);
+    at(0.13, M.black, G.cyl, Math.min(0.056 * k2, hr + 0.012), 0.006);
   }
   const ext = (q, k = 0.14) => q.p.clone().addScaledVector(q.d, k);
   // 측면 포트(ES Jet 등): 포트에서 뻗은 뒤 첫 경유점까지 두 축 이상이 다르면 수직 → 수평 꺾임점 하나를 넣어 사선 배관을 막음
@@ -851,7 +855,7 @@
         x1m = Math.max(...cardX) + 0.25,
         back = V(0, 0, -1);
       for (const y of [yLo, yHi]) {
-        B(x1m - x0m, rh, 0.14, M.acryl, (x0m + x1m) / 2, y, mz);
+        B(x1m - x0m, rh, 0.14, M.black, (x0m + x1m) / 2, y, mz);
         B(x1m - x0m - 0.06, rh * 0.45, 0.06, M.coolant, (x0m + x1m) / 2, y, mz);
         B(0.03, rh + 0.02, 0.16, M.chrome, x0m, y, mz);
         B(0.03, rh + 0.02, 0.16, M.chrome, x1m, y, mz);
@@ -859,10 +863,10 @@
       [...lo, ...hi].forEach((q) => {
         const r = { p: V(q.p.x, q.p.y, mz - 0.07), d: back };
         fitting(r);
-        hardline([ext(q, 0.13), ext(r, 0.13)], 0.05, M.hose);
+        hardline([ext(q, 0.13), ext(r, 0.13)], HOSE_R, M.hose);
       });
-      // 입수 · 출수 배출구를 x로 0.14 엇갈리게 둠 → 두 호스의 세로 구간이 같은 선 위에 겹치지 않음
-      return { A: { p: V(x1m - 0.08, yLo, mz + 0.07), d: fwd }, Bq: { p: V(x1m - 0.22, yHi, mz + 0.07), d: fwd } };
+      // 입수 · 출수 배출구를 x로 0.22 엇갈리게 둠 → 두 호스의 세로 구간이 같은 선 위에 겹치지 않음
+      return { A: { p: V(x1m - 0.08, yLo, mz + 0.07), d: fwd }, Bq: { p: V(x1m - 0.3, yHi, mz + 0.07), d: fwd } };
     }
     const py = Math.max(...ps.map((q) => q.p.y)),
       zIn = Math.max(cards[0][0].p.z, cards[0][1].p.z),
@@ -872,7 +876,7 @@
       my = py + lift,
       dz = Math.min(0.14, (zIn - zOut) * 0.7);
     for (const z of [zIn, zOut]) {
-      B(x1m - x0m, rhTop, dz, M.acryl, (x0m + x1m) / 2, my, z);
+      B(x1m - x0m, rhTop, dz, M.black, (x0m + x1m) / 2, my, z);
       B(x1m - x0m - 0.06, rhTop * 0.35, dz * 0.45, M.coolant, (x0m + x1m) / 2, my, z);
       B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x0m, my, z);
       B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x1m, my, z);
@@ -880,7 +884,7 @@
     return { A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd }, Bq: { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) } };
   }
   let LOOP = 'custom';
-  function pipe(a, mids, b, r = 0.042) {
+  function pipe(a, mids, b, r = HOSE_R) {
     if (LOOP === 'aio') {
       // 일체형: 검정 고무 소프트 튜브, 부드러운 곡선
       const hr = S && S.u === 2 ? 0.045 : 0.06; // 일체형 소프트 호스: 같은 경로 정리 + 큰 곡률 반경(최소 굽힘 반경 고려)
@@ -897,9 +901,9 @@
         );
       return;
     }
-    fitting(a);
-    fitting(b);
-    hardline([a.p.clone(), ext(a), ...sideCorner(a, mids, b), ...mids.map((m) => V(...m)), ...sideCorner(b, mids.slice().reverse(), a).reverse(), ext(b), b.p.clone()], r);
+    fitting(a, r);
+    fitting(b, r);
+    hardline([a.p.clone(), ext(a), ...sideCorner(a, mids, b), ...mids.map((m) => V(...m)), ...sideCorner(b, mids.slice().reverse(), a).reverse(), ext(b), b.p.clone()], r, M.hose, 0.3);
   }
 
   // ── 부품 ──
@@ -1691,7 +1695,7 @@
               if (!l.length) return null;
               const bx = l[0].p.x + s * 0.2,
                 mz = (l[0].p.z + l[1].p.z) / 2;
-              B(0.2, 0.74, 0.3, M.acryl, bx, 0.475, mz);
+              B(0.2, 0.74, 0.3, M.black, bx, 0.475, mz);
               B(0.08, 0.66, 0.12, M.coolant, bx, 0.475, mz);
               B(0.22, 0.03, 0.32, M.chrome, bx, 0.1, mz);
               B(0.22, 0.03, 0.32, M.chrome, bx, 0.85, mz);
@@ -1714,9 +1718,9 @@
         } else ({ A, Bq } = gpuManifold(gPorts, cardX));
         const a1 = ext(A),
           rz1 = radR.p.z - 0.14,
-          yD = Math.min(H - 0.07, Math.max(a1.y, lineY + 0.12));
+          yD = Math.min(H - 0.1, Math.max(a1.y, lineY + 0.18));
         // CPU 배관(lineY) 위로 넘어갈 높이가 없으면 라디에이터 쪽 측면을 따라 낮게 뒤로 보낸 뒤 매니폴드로 (CPU 배관과 교차 없음)
-        if (yD < lineY + 0.1)
+        if (yD < lineY + 0.17)
           pipe(
             radR,
             [
@@ -1751,7 +1755,7 @@
         const rb = res.b.p,
           rz1 = radR.p.z - 0.14;
         // CPU 배관 위로 넘어갈 높이가 없으면 라디에이터 쪽 측면을 따라 낮게 뒤로 → 리저버 측면 포트 (CPU 배관과 교차 없음)
-        if (yHi < lineY + 0.1) {
+        if (yHi < lineY + 0.17) {
           const inq = res.side(Math.min(radR.p.y, res.top - 0.12)),
             ie = ext(inq);
           pipe(
@@ -2024,18 +2028,20 @@
           bx = ps[0].p.x + 0.2,
           yT = Math.max(...ys) + 0.2,
           yB = Math.min(...ys) - 0.2;
-        B(0.2, yT - yB, 0.3, M.acryl, bx, (yT + yB) / 2, mz);
+        B(0.2, yT - yB, 0.3, M.black, bx, (yT + yB) / 2, mz);
         B(0.08, yT - yB - 0.1, 0.12, M.coolant, bx, (yT + yB) / 2, mz);
         B(0.22, 0.03, 0.32, M.chrome, bx, yT, mz);
         B(0.22, 0.03, 0.32, M.chrome, bx, yB, mz);
         const bt = { p: V(bx, yT, mz), d: V(0, 1, 0) },
           bb = { p: V(bx, yB, mz), d: V(0, -1, 0) },
           yG = yT + 0.3;
+        // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
           bt,
           [
             [bx, yG, mz],
-            [bx, yG, pB.p.z - 0.14],
+            [bx + 0.15, yG, mz],
+            [bx + 0.15, yG, pB.p.z - 0.14],
             [pB.p.x, yG, pB.p.z - 0.14],
           ],
           pB,
@@ -2276,18 +2282,20 @@
           bx = ps[0].p.x + 0.2,
           yT = Math.max(...ys) + 0.2,
           yB = Math.min(...ys) - 0.2;
-        B(0.2, yT - yB, 0.3, M.acryl, bx, (yT + yB) / 2, mz);
+        B(0.2, yT - yB, 0.3, M.black, bx, (yT + yB) / 2, mz);
         B(0.08, yT - yB - 0.1, 0.12, M.coolant, bx, (yT + yB) / 2, mz);
         B(0.22, 0.03, 0.32, M.chrome, bx, yT, mz);
         B(0.22, 0.03, 0.32, M.chrome, bx, yB, mz);
         const bt = { p: V(bx, yT, mz), d: V(0, 1, 0) },
           bb = { p: V(bx, yB, mz), d: V(0, -1, 0) },
           yG = yT + 0.3;
+        // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
           bt,
           [
             [bx, yG, mz],
-            [bx, yG, pB.p.z - 0.14],
+            [bx + 0.15, yG, mz],
+            [bx + 0.15, yG, pB.p.z - 0.14],
             [pB.p.x, yG, pB.p.z - 0.14],
           ],
           pB,
@@ -2624,7 +2632,7 @@
           e = ext(Bq),
           ln = k++;
         if (U2) {
-          const Y1 = [0.6, 0.675, 0.75, 0.825][ln % 4], // 2U 배관 높이 4단: 이미 그린 배관과 겹치지 않는 높이를 아래에서 고름
+          const Y1 = [0.58, 0.69, 0.8][ln % 3], // 2U 배관 높이 3단(튜브 외경 10mm 기준 간격): 이미 그린 배관과 겹치지 않는 높이를 고름
             r = 0.06,
             hit = (x0, z0, x1, z1) =>
               OBS.some(
@@ -2639,12 +2647,23 @@
                 (p) =>
                   Math.hypot(p.x - a.x, p.z - a.z) > 0.01 &&
                   Math.hypot(p.x - e.x, p.z - e.z) > 0.01 &&
-                  Math.max(x0, x1) > p.x - 0.1 &&
-                  Math.min(x0, x1) < p.x + 0.1 &&
-                  Math.max(z0, z1) > p.z - 0.1 &&
-                  Math.min(z0, z1) < p.z + 0.1,
+                  Math.max(x0, x1) > p.x - 0.13 &&
+                  Math.min(x0, x1) < p.x + 0.13 &&
+                  Math.max(z0, z1) > p.z - 0.13 &&
+                  Math.min(z0, z1) < p.z + 0.13,
               );
           const C = [[[e.x, a.z]], [[a.x, e.z]]];
+          // 도착 지점 바깥으로 한 칸 돌아가는 우회 차선도 후보로 둠
+          for (const dd of [0.25, -0.25]) {
+            C.push([
+              [a.x, e.z + dd],
+              [e.x, e.z + dd],
+            ]);
+            C.push([
+              [e.x + dd, a.z],
+              [e.x + dd, e.z],
+            ]);
+          }
           OBS.forEach((o) => {
             for (const xc of [o.x1 + 0.16 + ln * 0.05, o.x0 - 0.16 - ln * 0.05])
               C.push([
@@ -2677,29 +2696,29 @@
           // 짧은 경로부터 × 높이 4단: 이미 그린 배관과 겹치지 않는 첫 조합
           const okC = C.filter(ok).sort((m, n) => len2(m) - len2(n)),
             path = (y, c) => [A.p, a, V(a.x, y, a.z), ...c.map((t) => V(t[0], y, t[1])), V(e.x, y, e.z), e, Bq.p],
-            lv = [0, 1, 2, 3].map((i) => [0.6, 0.675, 0.75, 0.825][(ln + i) % 4]);
+            lv = [0, 1, 2].map((i) => [0.58, 0.69, 0.8][(ln + i) % 3]);
           let best = okC[0] || C[0],
             Y = Y1;
           found: for (const c of okC)
             for (const y of lv)
-              if (!DRAWN.some((q) => polyNear(path(y, c), q, 0.07))) {
+              if (!DRAWN.some((q) => polyNear(path(y, c), q, 0.105))) {
                 best = c;
                 Y = y;
                 break found;
               }
           DRAWN.push(path(Y, best));
-          pipe(A, [[a.x, Y, a.z], ...best.map((t) => [t[0], Y, t[1]]), [e.x, Y, e.z]], Bq, 0.032);
+          pipe(A, [[a.x, Y, a.z], ...best.map((t) => [t[0], Y, t[1]]), [e.x, Y, e.z]], Bq, 0.05); // 2U: 높이 제한으로 외경 10mm 튜브
         } else {
-          // 높이 4단 × 꺾는 모양(x 먼저 / z 먼저 / 중간에서 z·x로 한 번 더 꺾기) 후보 중 이미 그린 배관과 0.11 이상 떨어지는 첫 경로 사용
+          // 높이 4단 × 꺾는 모양(x 먼저 / z 먼저 / 중간에서 z·x로 한 번 더 꺾기) 후보 중 이미 그린 배관과 0.17 이상 떨어지는 첫 경로 사용
           const zm = (a.z + e.z) / 2,
             xm = (a.x + e.x) / 2,
             mid = (Y, zf) => (zf === 0 ? [V(e.x, Y, a.z)] : zf === 1 ? [V(a.x, Y, e.z)] : zf === 2 ? [V(a.x, Y, zm), V(e.x, Y, zm)] : [V(xm, Y, a.z), V(xm, Y, e.z)]),
             path = (Y, zf) => [A.p, a, V(a.x, Y, a.z), ...mid(Y, zf), V(e.x, Y, e.z), e, Bq.p],
             cand = [];
-          [0, 1, 2, 3].forEach((i) => [0, 1, 2, 3].forEach((zf) => cand.push([Y0 - ((ln + i) % 4) * 0.1, zf])));
+          [0, 1, 2, 3].forEach((i) => [0, 1, 2, 3].forEach((zf) => cand.push([Y0 - 0.03 - ((ln + i) % 4) * 0.18, zf])));
           // 아직 연결하지 않은 CPU 포트의 세로 배관 자리(RIS)도 피함
-          const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.22, r.z)]), // 나중 배관은 맨 위 단보다 낮은 단을 쓰므로 세로 자리는 그 높이까지만
-            [Y, zf] = cand.find(([y, z]) => ![...DRAWN, ...ris].some((q) => polyNear(path(y, z), q, 0.11))) || cand[0];
+          const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.38, r.z)]), // 나중 배관은 맨 위 단보다 낮은 단을 쓰므로 세로 자리는 그 높이까지만
+            [Y, zf] = cand.find(([y, z]) => ![...DRAWN, ...ris].some((q) => polyNear(path(y, z), q, 0.17))) || cand[0];
           DRAWN.push(path(Y, zf));
           pipe(A, [[a.x, Y, a.z], ...mid(Y, zf).map((v) => v.toArray()), [e.x, Y, e.z]], Bq);
         }
@@ -2725,7 +2744,7 @@
           zA = Math.min(...ps.map((q) => q.p.z)),
           zB = Math.max(...ps.map((q) => q.p.z));
         for (const zz of [zA, zB]) {
-          B(0.14, Math.min(y1b, H - 0.06) - y0b, 0.14, M.acryl, bx, (y0b + Math.min(y1b, H - 0.06)) / 2, zz);
+          B(0.14, Math.min(y1b, H - 0.06) - y0b, 0.14, M.black, bx, (y0b + Math.min(y1b, H - 0.06)) / 2, zz);
           B(0.05, y1b - y0b - 0.04, 0.05, M.coolant, bx, (y0b + y1b) / 2, zz);
         }
         const sx = V(1, 0, 0),
