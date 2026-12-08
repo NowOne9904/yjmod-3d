@@ -801,6 +801,55 @@
       n = [e.x - m.x, e.y - m.y, e.z - m.z].filter((d) => Math.abs(d) > 1e-4).length;
     return n >= 2 ? [V(e.x, m.y, e.z)] : [];
   };
+  // GPU 병렬 분배: 입수(IN) 레일과 출수(OUT) 레일을 분리. 카드 끝(+z) 포트(ES 블록)는 레일을 앞에 두고 소프트 호스로 연결,
+  // 상면 포트(기본 블록)는 앞 포트 = IN, 뒤 포트 = OUT 레일에 피팅이 바로 꽂힘. 반환 A = IN 레일 입구, Bq = OUT 레일 출구
+  function gpuManifold(gPorts, cardX, lift = 0.2, rhTop = 0.2) {
+    const cards = gPorts.filter((c) => c && c.length > 1),
+      ps = cards.flat(),
+      fwd = V(0, 0, 1);
+    if (ps[0].d.z > 0.5) {
+      const lo = [],
+        hi = [];
+      cards.forEach((c) => {
+        const [a, b] = c[0].p.y <= c[1].p.y ? c : [c[1], c[0]];
+        lo.push(a);
+        hi.push(b);
+      });
+      const yLo = lo[0].p.y,
+        yHi = hi[0].p.y,
+        rh = Math.min(0.13, (yHi - yLo) * 0.7),
+        mz = ps[0].p.z + 0.14 + 0.24 + 0.07,
+        x0m = Math.min(...cardX) - 0.12,
+        x1m = Math.max(...cardX) + 0.25,
+        back = V(0, 0, -1);
+      for (const y of [yLo, yHi]) {
+        B(x1m - x0m, rh, 0.14, M.acryl, (x0m + x1m) / 2, y, mz);
+        B(x1m - x0m - 0.06, rh * 0.45, 0.06, M.coolant, (x0m + x1m) / 2, y, mz);
+        B(0.03, rh + 0.02, 0.16, M.chrome, x0m, y, mz);
+        B(0.03, rh + 0.02, 0.16, M.chrome, x1m, y, mz);
+      }
+      [...lo, ...hi].forEach((q) => {
+        const r = { p: V(q.p.x, q.p.y, mz - 0.07), d: back };
+        fitting(r);
+        hardline([ext(q, 0.13), ext(r, 0.13)], 0.05, M.hose);
+      });
+      return { A: { p: V(x1m - 0.08, yLo, mz + 0.07), d: fwd }, Bq: { p: V(x1m - 0.08, yHi, mz + 0.07), d: fwd } };
+    }
+    const py = Math.max(...ps.map((q) => q.p.y)),
+      zIn = Math.max(cards[0][0].p.z, cards[0][1].p.z),
+      zOut = Math.min(cards[0][0].p.z, cards[0][1].p.z),
+      x0m = Math.min(...cardX) - 0.25,
+      x1m = Math.max(...cardX) + 0.25,
+      my = py + lift,
+      dz = Math.min(0.14, (zIn - zOut) * 0.7);
+    for (const z of [zIn, zOut]) {
+      B(x1m - x0m, rhTop, dz, M.acryl, (x0m + x1m) / 2, my, z);
+      B(x1m - x0m - 0.06, rhTop * 0.35, dz * 0.45, M.coolant, (x0m + x1m) / 2, my, z);
+      B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x0m, my, z);
+      B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x1m, my, z);
+    }
+    return { A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd }, Bq: { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) } };
+  }
   let LOOP = 'custom';
   function pipe(a, mids, b, r = 0.042) {
     if (LOOP === 'aio') {
@@ -1099,6 +1148,7 @@
     }
   }
   // GPU: 로컬 x = 두께(PCB가 -x), y = 카드 높이(PCIe 단자가 -y), z = 길이(브래킷이 -z)
+  // ports: [입수(IN), 출수(OUT)] 순서. Alphacool은 ES 블록이 흐름 방향에 민감하지 않다고 안내하므로 아래 포트를 입수로 통일
   const ES_GPU = {
     r5090: { part: 'gpu5090', pcb: [[-129.1, 109.3, -76.1, 66.6, 5.9]], zm: 5.9, fy: -74.7, bx: -134.7, px: 127.2, pz: 11.55, ports: [[10], [44]] },
     r4090: { part: 'gpu4090', pcb: [[-98.7, 100.1, -71.8, 60.6, 6.7]], zm: 6.7, fy: -71.6, bx: -110.85, px: 109.7, pz: 7.0, ports: [[2.0], [23.0]] },
@@ -1110,7 +1160,7 @@
         [-85.1, 24.0, -66.2, -24.4, 7.2],
         [-116.9, -89.1, -60.7, 23.5, 9.4],
       ],
-      zm: 9.7, fy: -65.7, bx: -129.2, px: 116.0, pz: 19.5, ports: [[-34], [-2]],
+      zm: 9.7, fy: -65.7, bx: -129.2, px: 116.0, pz: 19.08, ports: [[-35.48], [-1.47]], // 모델 Empty 포트 A · B 중심
     },
   };
   function gpu(P, o) {
@@ -1142,8 +1192,8 @@
       for (const [k, g] of Object.entries(es.m)) add(g, mat[k] || M.pt, Q);
       const fw = wd(P, 0, 0, 1);
       return [
-        { p: wp(Q, 0.1185, 0.075, 0.826), d: fw },
-        { p: wp(Q, 0.1185, -0.125, 0.826), d: fw },
+        { p: wp(Q, 0.1185, -0.125, 0.826), d: fw }, // [0] 아래 포트 = 입수(IN)
+        { p: wp(Q, 0.1185, 0.075, 0.826), d: fw }, // [1] 위 포트 = 출수(OUT)
       ];
     }
     B(th + 0.02, h + 0.06, 0.015, M.steel, 0, 0.02, -len / 2 - 0.01, P);
@@ -1632,36 +1682,7 @@
               ],
               { p: V(r.bx, 0.48, r.mz + 0.15), d: fwd },
             );
-        } else if (ps[0].d.z > 0.5) {
-          // 카드 끝(+z) 포트(ES 블록): 포트 앞에 세로 분배 블록, 피팅이 뒤에서 꽂힘
-          const ys = ps.map((q) => q.p.y),
-            y0 = Math.min(...ys) - 0.08,
-            y1 = Math.max(...ys) + 0.08,
-            my = (y0 + y1) / 2,
-            mz = ps[0].p.z + 0.14 + 0.1,
-            x0m = Math.min(...cardX) - 0.12,
-            x1m = Math.max(...cardX) + 0.25,
-            fwd = V(0, 0, 1);
-          B(x1m - x0m, y1 - y0, 0.2, M.acryl, (x0m + x1m) / 2, my, mz);
-          B(x1m - x0m - 0.06, 0.07, 0.08, M.coolant, (x0m + x1m) / 2, my, mz);
-          B(0.03, y1 - y0 + 0.02, 0.22, M.chrome, x0m, my, mz);
-          B(0.03, y1 - y0 + 0.02, 0.22, M.chrome, x1m, my, mz);
-          A = { p: V(x1m - 0.08, y1 - 0.06, mz + 0.1), d: fwd };
-          Bq = { p: V(x1m - 0.08, y0 + 0.06, mz + 0.1), d: fwd };
-        } else {
-          const py = ps[0].p.y,
-            mz = (ps[0].p.z + ps[1].p.z) / 2,
-            x0m = Math.min(...cardX) - 0.25,
-            x1m = Math.max(...cardX) + 0.25,
-            my = py + 0.2,
-            fwd = V(0, 0, 1);
-          B(x1m - x0m, 0.2, 0.3, M.acryl, (x0m + x1m) / 2, my, mz);
-          B(x1m - x0m - 0.06, 0.07, 0.12, M.coolant, (x0m + x1m) / 2, my, mz);
-          B(0.03, 0.22, 0.32, M.chrome, x0m, my, mz);
-          B(0.03, 0.22, 0.32, M.chrome, x1m, my, mz);
-          A = { p: V(x1m - 0.3, my, mz + 0.15), d: fwd };
-          Bq = { p: V(x1m - 0.08, my, mz + 0.15), d: fwd };
-        }
+        } else ({ A, Bq } = gpuManifold(gPorts, cardX));
         const a1 = ext(A),
           rz1 = radR.p.z - 0.14,
           yD = Math.min(H - 0.07, Math.max(a1.y, lineY + 0.12));
@@ -2628,18 +2649,8 @@
         route(radR, tA);
         route(tB, res.b);
       } else if (wGpu && gPorts.flat().filter(Boolean).length) {
-        const ps = gPorts.flat().filter(Boolean);
-        ps.forEach(fitting);
-        const py = Math.max(...ps.map((q) => q.p.y)),
-          x0m = Math.min(...ps.map((q) => q.p.x)) - 0.15,
-          x1m = Math.max(...ps.map((q) => q.p.x)) + 0.15,
-          mz = ps.reduce((a, q) => a + q.p.z, 0) / ps.length,
-          my = py + 0.14;
-        B(x1m - x0m, 0.16, 0.34, M.acryl, (x0m + x1m) / 2, my, mz);
-        B(x1m - x0m - 0.06, 0.06, 0.12, M.coolant, (x0m + x1m) / 2, my, mz);
-        const fwd = V(0, 0, 1),
-          A = { p: V(x0m + 0.1, my, mz + 0.17), d: fwd },
-          Bq = { p: V(x1m - 0.1, my, mz + 0.17), d: fwd };
+        gPorts.flat().filter(Boolean).forEach(fitting);
+        const { A, Bq } = gpuManifold(gPorts, cardX, 0.14, 0.16);
         route(radR, A);
         route(Bq, res.side(Math.max(0.4, res.top - 0.25)));
       } else route(radR, res.b);
