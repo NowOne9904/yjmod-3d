@@ -1176,9 +1176,8 @@
       const k = ek,
         Q = F(pcbX - k.zm / 100, -h / 2 - 0.0425 - k.fy / 100, -len / 2 - 0.01 - k.bx / 100, 0, 0, 0, P),
         real = !!lastBuild[1].final,
-        mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black };
-      for (const [x0, x1, y0, y1, z] of k.pcb) B(0.016, (y1 - y0) / 100, (x1 - x0) / 100, M.pcb, z / 100, (y0 + y1) / 200, (x0 + x1) / 200, Q);
-      B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
+        // 기판 · PCIe 접점 · 부품은 제조사 모델 파일에 포함된 것을 그대로 사용(별도 판 없음)
+        mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black, pcb: M.pcb, gold: M.gold };
       for (const [n, g] of Object.entries(eg.m)) add(g, mat[n] || M.pt, Q);
       const fw = wd(P, 0, 0, 1);
       return k.ports.map(([y]) => ({ p: wp(Q, k.pz / 100, y / 100, k.px / 100), d: fw }));
