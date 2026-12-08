@@ -1138,9 +1138,9 @@
     if (jg) {
       const real = !!lastBuild[1].final,
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: real ? M.black : M.ptL },
-        Q = F(0, 0.046, 0, 0, 0, 0, P);
+        Q = F(0, 0.046, 0, 0, o.ry || 0, 0, P);
       for (const [n, g] of Object.entries(jg.n)) add(g, mat[n] || M.pt, Q);
-      const fw = wd(P, 0, 0, 1);
+      const fw = wd(Q, 0, 0, 1);
       return [
         { p: wp(Q, 0.12, 0.1, 0.5925), d: fw, side: true },
         { p: wp(Q, -0.12, 0.1, 0.5925), d: fw, side: true },
@@ -1848,7 +1848,7 @@
     const cpuPs = [];
     czs.forEach((z) => {
       socket(onB(cy, z));
-      if (wCpu) cpuPs.push(cpuWater(onB(cy, z)));
+      if (wCpu) cpuPs.push(cpuWater(onB(cy, z), { es: true, ry: -Math.PI / 2 }));
       else (dual ? coolerSingle : coolerTower)(onB(cy, z));
     });
     CAT = 'ram';
@@ -1978,7 +1978,19 @@
         rz = D / 2 - 1.05,
         res = reservoir(rx, y0 + 0.93, rz, full ? 1.3 : 1.0),
         ra = res.a.p;
-      if (wCpu) {
+      if (wCpu && cpuPs[0][0].side) {
+        // ES Jet(포트가 보드 위쪽을 향함 · 메모리 슬롯을 피함): 포트에서 바로 위로 올린 뒤 두 높이 층으로 분리
+        // [0] 앞쪽 포트: 리저버 ↔ (듀얼이면 뒤 CPU까지) 낮은 층 · 마지막 [1] 포트: 라디에이터로 높은 층
+        const cA = cpuPs[0],
+          cB = cpuPs[cpuPs.length - 1],
+          b0 = cB[0].p,
+          a1 = cA[1].p,
+          L0 = b0.y + 0.2,
+          L1 = a1.y + 0.45;
+        pipe(res.a, [[ra.x, L0, ra.z], [ra.x, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+        if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
+        pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
+      } else if (wCpu) {
         const cA = cpuPs[0],
           cB = cpuPs[cpuPs.length - 1],
           zB = czs[czs.length - 1];
@@ -2112,7 +2124,7 @@
     const cpuPs = [];
     czs.forEach((z) => {
       socket(onB(cy, z));
-      if (wCpu) cpuPs.push(cpuWater(onB(cy, z)));
+      if (wCpu) cpuPs.push(cpuWater(onB(cy, z), { es: true, ry: -Math.PI / 2 }));
       else (dual ? coolerSingle : coolerTower)(onB(cy, z));
     });
     CAT = 'ram';
@@ -2232,7 +2244,19 @@
         pB = pA === rad.T1 ? rad.T2 : rad.T1;
       const res = reservoir(1.15, 0.62, 1.5, 1.3),
         ra = res.a.p;
-      if (wCpu) {
+      if (wCpu && cpuPs[0][0].side) {
+        // ES Jet(포트가 보드 위쪽을 향함 · 메모리 슬롯을 피함): 포트에서 바로 위로 올린 뒤 두 높이 층으로 분리
+        // [0] 앞쪽 포트: 리저버 ↔ (듀얼이면 뒤 CPU까지) 낮은 층 · 마지막 [1] 포트: 라디에이터로 높은 층
+        const cA = cpuPs[0],
+          cB = cpuPs[cpuPs.length - 1],
+          b0 = cB[0].p,
+          a1 = cA[1].p,
+          L0 = b0.y + 0.2,
+          L1 = a1.y + 0.45;
+        pipe(res.a, [[ra.x, L0, ra.z], [ra.x, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+        if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
+        pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
+      } else if (wCpu) {
         const cA = cpuPs[0],
           cB = cpuPs[cpuPs.length - 1],
           zB = czs[czs.length - 1];
