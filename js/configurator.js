@@ -17,9 +17,9 @@ window.YJ = (function () {
   SIZES.d4 = { grp: 'diy', form: 'rack', label: '4U', name: 'YJMOD RACK 4U', u: 4, w: 438, h: 177.8, d: 738, maxGpu: 4, gpuSet: [1, 2, 4], sockets: [1, 2], hddSet: [0, 2, 4] };
   SIZES.d6 = { grp: 'diy', form: 'rack', label: '6U', name: 'YJMOD RACK 6U', u: 6, w: 438, h: 266.7, d: 650, maxGpu: 4, gpuSet: [1, 2, 4], sockets: [1, 2], hddSet: [0, 2, 4, 6] };
   var GPUS = [
-    { id: 'pro6000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell', sub: '96GB · 600W', vram: 96, w: 600, look: 'axial', tower: true },
+    { id: 'pro6000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell', sub: '96GB · 600W', vram: 96, w: 600, look: 'axial', tower: true, es1: true },
     { id: 'pro6000se', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell 서버 에디션', sub: '96GB · 600W · 패시브', vram: 96, w: 600, look: 'passive', rack: true },
-    { id: 'pro6000q', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell Max-Q', sub: '96GB · 300W · 블로워', vram: 96, w: 300, look: 'blower' },
+    { id: 'pro6000q', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell Max-Q', sub: '96GB · 300W · 블로워', vram: 96, w: 300, look: 'blower', es1: true },
     { id: 'pro5000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 5000 Blackwell', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower' },
     { id: 'pro4500', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 4500 Blackwell', sub: '32GB · 200W', vram: 32, w: 200, look: 'blower' },
     { id: 'pro4000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 4000 Blackwell', sub: '24GB · 140W · 싱글 슬롯', vram: 24, w: 140, look: 'blower', slim: true },
@@ -29,8 +29,8 @@ window.YJ = (function () {
     { id: 'l4', fam: 'NVIDIA Ada Lovelace', name: 'L4', sub: '24GB · 72W · 로우프로파일', vram: 24, w: 72, look: 'lp', rack: true },
     { id: 'a6000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 6000 Ada', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower' },
     { id: 'a5000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 5000 Ada', sub: '32GB · 250W', vram: 32, w: 250, look: 'blower' },
-    { id: 'r5090', fam: 'NVIDIA GeForce', name: 'RTX 5090', sub: '32GB · 575W', vram: 32, w: 575, look: 'axial' },
-    { id: 'r4090', fam: 'NVIDIA GeForce', name: 'RTX 4090', sub: '24GB · 450W', vram: 24, w: 450, look: 'axial' }
+    { id: 'r5090', fam: 'NVIDIA GeForce', name: 'RTX 5090', sub: '32GB · 575W', vram: 32, w: 575, look: 'axial', es1: true },
+    { id: 'r4090', fam: 'NVIDIA GeForce', name: 'RTX 4090', sub: '24GB · 450W', vram: 24, w: 450, look: 'axial', es1: true }
   ];
   // 네트워크 · 소프트웨어 · 보증
   var NETS = [{ id: '10g', name: '10GbE 듀얼 포트', sub: '온보드 · 기본 포함', cards: 0 }, { id: '25g', name: '25GbE 듀얼 SFP28', sub: 'NIC 1장', cards: 1 }, { id: '100g', name: '100GbE 듀얼 QSFP28', sub: 'NIC 1장', cards: 1 }, { id: '400g', name: '400Gb/s InfiniBand NDR', sub: 'NIC 2장 · 멀티 노드 학습', cards: 2, rack: true }];
@@ -91,11 +91,15 @@ window.YJ = (function () {
   // 실제 장착 가능한 GPU 수: 케이스 슬롯 수 · 카드 두께 기준
   //  미들 타워 ATX(7슬롯): 2슬롯 2장 · 3슬롯 1장 · 1슬롯 4장 / 풀 타워 E-ATX(8슬롯 케이스): 2슬롯 4장 · 3슬롯 2장 · 1슬롯 7장
   //  랙: 2U 4장(라이저 수평 장착) · 4U · 6U 8장 (FHFL 2슬롯 기준)
-  function slotClass(g) { return g.slim ? 'single' : (g.id === 'r4090' && S.grp !== 'bare') ? 'triple' : 'dual'; }
+  //  es1: Alphacool ES 1슬롯 워터블록이 있는 카드 - GPU 커스텀 수냉이면 1슬롯 두께로 장착(공냉 한계를 넘는 수량은 커스텀 수냉 강제)
+  function airClass(g) { return g.slim ? 'single' : (g.id === 'r4090' && S.grp !== 'bare') ? 'triple' : 'dual'; }
+  function slotClass(g) { return g.es1 && S.grp !== 'bare' && cfg.size !== 'd2' && cfg.gpuCool === 'custom' ? 'single' : airClass(g); }
+  function towerSet(c) { return cfg.size === 'mid' ? (c === 'single' ? [1, 2, 4] : c === 'triple' ? [1] : [1, 2]) : (c === 'single' ? (cpuOf().single ? [1, 2, 4, 7] : [1, 2, 4]) : c === 'triple' ? [1, 2] : [1, 2, 4]); }
+  function airMax() { var a = towerSet(airClass(gpuOf())); return a[a.length - 1]; }
   function countSet() {
-    var c = slotClass(gpuOf());
-    if (cfg.size === 'd2') return gpuOf().look === 'lp' ? [1, 2, 4, 7] : [1, 2, 3]; // Alphacool ES 2U 공식: 로우프로파일 7장 또는 1슬롯 카드 3장
-    if (S.grp !== 'bare') return cfg.size === 'mid' ? (c === 'single' ? [1, 2, 4] : c === 'triple' ? [1] : [1, 2]) : (c === 'single' ? (cpuOf().single ? [1, 2, 4, 7] : [1, 2, 4]) : c === 'triple' ? [1, 2] : [1, 2, 4]);
+    var g = gpuOf(), c = slotClass(g);
+    if (cfg.size === 'd2') return g.look === 'lp' ? [1, 2, 4, 7] : [1, 2, 3]; // Alphacool ES 2U 공식: 로우프로파일 7장 또는 1슬롯 카드 3장
+    if (S.grp !== 'bare') return towerSet(g.es1 ? 'single' : c);
     // 베어본: RTX 4090 · 5090은 3슬롯 · 450~575W 액시얼 공냉 카드 → 2슬롯 간격 8GPU 베이에 공냉으로는 최대 4장(한 칸 건너 장착), 8장은 커스텀 수냉(1슬롯 워터블록)만
     return S.gpuSet;
   }
@@ -104,6 +108,7 @@ window.YJ = (function () {
     var g = gpuOf(); if (!g || !cfg) return '';
     if (S.grp === 'bare' && consumerGpu() && cfg.size === 'u2') return g.name + '은(는) 3슬롯 공냉 카드라 2U GPU 칸에 들어가지 않습니다';
     if (S.grp === 'bare' && consumerGpu() && cfg.count >= 6) return g.name + ' ' + cfg.count + '장은 3슬롯 공냉 쿨러가 2슬롯 간격 GPU 칸에 들어가지 않습니다';
+    if (S.grp !== 'bare' && cfg.size !== 'd2' && g.es1 && cfg.count > airMax()) return g.name + ' ' + cfg.count + '장은 공냉 카드 두께로는 슬롯이 부족해 1슬롯 워터블록(Alphacool ES)으로만 장착할 수 있습니다';
     if (S.grp !== 'bare' && g.look === 'axial' && cfg.count >= 4) return '듀얼 팬 ' + g.name + ' ' + cfg.count + '장은 카드 사이 간격이 없어 공냉 흡기가 불가능합니다';
     return '';
   }
@@ -130,7 +135,7 @@ window.YJ = (function () {
   function freeSlots() {
     if (S.grp === 'bare') return 9;
     if (cfg.size === 'd2') return gpuOf().look === 'lp' ? 7 - cfg.count : 0; // 2U: 로우프로파일 7슬롯 또는 90° 라이저 3슬롯(둘 중 하나)
-    var g = gpuOf(), n = cfg.count, used = g.slim ? n : n === 1 ? 2 : n === 2 ? 4 : 7;
+    var g = gpuOf(), n = cfg.count, used = slotClass(g) === 'single' ? n : n === 1 ? 2 : n === 2 ? 4 : 7;
     if (slotClass(g) === 'triple') used = Math.min(7, n * 3);
     return Math.max(0, 7 - used);
   }
@@ -138,7 +143,7 @@ window.YJ = (function () {
   function diskOf() { return { n: cfg.disk, tb: +(ssdTB() * cfg.disk).toFixed(2) }; }
   function wmm(s) { s = s || S; return s.form === 'rack' ? 482.6 : s.w; }
   function three() { return window.YJ3D && window.YJ3D.ready ? window.YJ3D : null; }
-  function redraw(resetView, drop) { var t = three(); if (!t || !S) return; t.focus(STEPS[sub].cat); cfg.netCards = netOf().cards; cfg.gpuLook = gpuOf().look; cfg.gpuSlim = !!gpuOf().slim; cfg.loop = coolStyle(); cfg.nova = novaReq(); cfg.final = sub === STEPS.length - 1; t.build(S, cfg, wc(), drop || (resetView ? 'all' : null)); if (power) t.power(true, wc() !== 'none'); t.setDims(dims); if (resetView) t.setView(view, true); }
+  function redraw(resetView, drop) { var t = three(); if (!t || !S) return; t.focus(STEPS[sub].cat); cfg.netCards = netOf().cards; cfg.gpuLook = gpuOf().look; cfg.gpuSlim = !!gpuOf().slim; cfg.gpu1s = slotClass(gpuOf()) === 'single'; cfg.loop = coolStyle(); cfg.nova = novaReq(); cfg.final = sub === STEPS.length - 1; t.build(S, cfg, wc(), drop || (resetView ? 'all' : null)); if (power) t.power(true, wc() !== 'none'); t.setDims(dims); if (resetView) t.setView(view, true); }
 
   document.querySelector('.forms').addEventListener('click', function (e) { var b = e.target.closest('.fc'); if (b) start(b.dataset.f); });
   $('toPick').addEventListener('click', function (e) { e.preventDefault(); showStep(1); });
@@ -196,7 +201,7 @@ window.YJ = (function () {
     var sizes = Object.keys(SIZES).filter(function (k) { return SIZES[k].grp === form; }), h = '', all = [];
     var grp0 = grp; grp = function (n, title, hint, body) { all.push(grp0(n, title, hint, body)); return ''; };
     h += grp('01', '규격', S.form === 'rack' ? '19인치 랙 표준' : '', chips('size', sizes.map(function (k) { var s = SIZES[k]; return { v: k, b: s.label, s: k === 'd2' ? 'Alphacool ES 2U 기준' : k === 'd4' ? 'Alphacool ES 4U 기준' : s.form === 'rack' ? '높이 ' + s.h + 'mm' : s.h + 'mm 높이' }; }), sizes.length));
-    h += grp('02', 'GPU', '최대 ' + countSet()[countSet().length - 1] + '장', famChips('gpu', GPUS.filter(okF), function (g) { return cfg.size === 'd2' && !g.slim && g.look !== 'lp' ? '2U는 1슬롯 · 로우프로파일 카드만 장착 가능' : ''; }, 'count') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">이 구성은 GPU 커스텀 수냉(1슬롯 워터블록)으로만 구성할 수 있습니다 · ' + forceReason() + '. 쿨링 단계에서 자동으로 커스텀 수냉이 적용됩니다</p>' : '') + '<p class="sub-h">' + (slotClass(gpuOf()) === 'triple' ? 'RTX 4090은 3슬롯 두께라 장착 수가 제한됩니다' : slotClass(gpuOf()) === 'single' ? ((S.form === 'tower' && cfg.size === 'full') || S.grp === 'diy' ? (cpuOf().single ? '싱글 슬롯 카드는 PCIe 5.0 x16 슬롯 7개짜리 워크스테이션 보드(ASUS Pro WS WRX90E-SAGE SE 등, SSI-EEB)에서 최대 7장까지 장착할 수 있습니다' : '7장 구성은 Threadripper PRO · Xeon W 워크스테이션 보드에서만 가능합니다. 서버 CPU 보드는 최대 4장입니다') : '싱글 슬롯 카드라 더 많이 장착할 수 있습니다') : '2슬롯 FHFL 카드 기준 최대 장착 수입니다') + '</p>' + warnHTML(true));
+    h += grp('02', 'GPU', '최대 ' + countSet()[countSet().length - 1] + '장', famChips('gpu', GPUS.filter(okF), function (g) { return cfg.size === 'd2' && !g.slim && g.look !== 'lp' ? '2U는 1슬롯 · 로우프로파일 카드만 장착 가능' : ''; }, 'count') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">이 구성은 GPU 커스텀 수냉(1슬롯 워터블록)으로만 구성할 수 있습니다 · ' + forceReason() + '. 쿨링 단계에서 자동으로 커스텀 수냉이 적용됩니다</p>' : '') + '<p class="sub-h">' + (gpuOf().es1 && S.grp !== 'bare' && cfg.size !== 'd2' ? '공냉 기준 최대 ' + airMax() + '장 · 그 이상은 GPU 커스텀 수냉(Alphacool ES 1슬롯 워터블록)으로 장착합니다' : slotClass(gpuOf()) === 'triple' ? 'RTX 4090은 3슬롯 두께라 장착 수가 제한됩니다' : slotClass(gpuOf()) === 'single' ? ((S.form === 'tower' && cfg.size === 'full') || S.grp === 'diy' ? (cpuOf().single ? '싱글 슬롯 카드는 PCIe 5.0 x16 슬롯 7개짜리 워크스테이션 보드(ASUS Pro WS WRX90E-SAGE SE 등, SSI-EEB)에서 최대 7장까지 장착할 수 있습니다' : '7장 구성은 Threadripper PRO · Xeon W 워크스테이션 보드에서만 가능합니다. 서버 CPU 보드는 최대 4장입니다') : '싱글 슬롯 카드라 더 많이 장착할 수 있습니다') : '2슬롯 FHFL 카드 기준 최대 장착 수입니다') + '</p>' + warnHTML(true));
     var cpuH = famChips('cpu', CPUS.filter(okF), function (c) { return S.grp !== 'bare' && cfg.count > 4 && !c.single ? 'GPU ' + cfg.count + '장 구성 미지원' : ''; }, 'sockets'), cc = cpuOf();
     if (S.grp !== 'bare' && cfg.count > 4) cpuH = '<p class="sub-h" style="color:#c2410c">GPU ' + cfg.count + '장 구성은 PCIe x16 슬롯 7개짜리 워크스테이션 보드가 필요해 Threadripper PRO · Xeon W만 선택할 수 있습니다. 서버 CPU를 쓰려면 GPU 단계에서 4장 이하로 줄여 주세요.</p>' + cpuH;
     cpuH += ''

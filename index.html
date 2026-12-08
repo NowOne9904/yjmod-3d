@@ -1838,7 +1838,7 @@
         -D / 2 - 0.016,
       );
     const slotY = (i) => bBot + 0.2 + (6 - i) * 0.2032,
-      used = cfg.gpuSlim
+      used = cfg.gpuSlim || cfg.gpu1s
         ? [0, 1, 2, 3, 4, 5, 6].slice(0, cfg.count)
         : cfg.count === 1
           ? [0]
@@ -1857,7 +1857,7 @@
       occ = new Set();
     used.forEach((i) => {
       occ.add(i);
-      if (!cfg.gpuSlim) occ.add(i + 1);
+      if (!(cfg.gpuSlim || cfg.gpu1s)) occ.add(i + 1);
       const y = slotY(i);
       B(0.065, 0.075, 0.89, M.steel, x0 + 0.04, y, -D / 2 + 0.94);
       gPorts.push(
@@ -2090,7 +2090,7 @@
       );
     // 확장 슬롯: 섀시 15칸 중 보드 7칸(맨 위부터) 사용 - 슬롯 커버는 섀시 모델 그대로
     const slotY = (i) => 3.927 - i * 0.2032 - 0.04,
-      used = cfg.gpuSlim
+      used = cfg.gpuSlim || cfg.gpu1s
         ? [0, 1, 2, 3, 4, 5, 6].slice(0, cfg.count)
         : cfg.count === 1
           ? [0]
@@ -2108,7 +2108,7 @@
       occ = new Set();
     used.forEach((i) => {
       occ.add(i);
-      if (!cfg.gpuSlim) occ.add(i + 1);
+      if (!(cfg.gpuSlim || cfg.gpu1s)) occ.add(i + 1);
       const y = slotY(i);
       B(0.065, 0.075, 0.89, M.steel, x0 + 0.04, y, -1.6);
       gPorts.push(
@@ -2522,7 +2522,7 @@
       for (let l = 0; l < 3; l++)
         B(gh2 + 0.04, 0.17, 0.02, l < cfg.count ? M.alu : M.dark, xg, 0.12 + th2 / 2 + l * (th2 + 0.02), -D / 2 - 0.014);
     } else {
-      const used = cfg.gpuSlim
+      const used = cfg.gpuSlim || cfg.gpu1s
         ? [0, 1, 2, 3, 4, 5, 6].slice(0, cfg.count)
         : cfg.count === 1
           ? [0]
@@ -2531,7 +2531,7 @@
             : [0, 2, 4, 6];
       used.forEach((i) => {
         occ.add(i);
-        if (!cfg.gpuSlim) occ.add(i + 1);
+        if (!(cfg.gpuSlim || cfg.gpu1s)) occ.add(i + 1);
         const x = ALN ? slotX(i) - th / 2 + 0.03 : slotX(i) + th / 2 - 0.03;
         cardX.push(x);
         gPorts.push(gpu(F(x, 0.15 + gh / 2, gz), { len, h: gh, th, water: wGpu, style: ax ? 'axial' : lk, es: true }));
