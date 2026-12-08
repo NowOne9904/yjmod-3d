@@ -1100,7 +1100,7 @@
   // ES Jet 1U 소켓 호환: Xeon 6 6700P(LGA4710) · Xeon W-3500(LGA4677) · EPYC 9005(SP5). 6900P(LGA7529) · TR PRO(sTR5)는 미지원 → 기존 형상
   const ES_JET_CPU = new Set(['x6767p', 'w3595', 'e9965', 'e9755', 'e9655', 'e9555', 'e9355']);
   function cpuWater(P, o = {}) {
-    const jg = o.es && lastBuild && ES_JET_CPU.has(lastBuild[1].cpu) ? partGeo('esJet') : null;
+    const jg = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && ES_JET_CPU.has(lastBuild[1].cpu) ? partGeo('esJet') : null;
     if (jg) {
       const real = !!lastBuild[1].final,
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: real ? M.black : M.ptL },
@@ -1166,10 +1166,11 @@
   function gpu(P, o) {
     const { len, h, th, water, style } = o,
       pcbX = -th / 2 + 0.03,
+      // 실물 워터블록(ES)은 '커스텀 수냉'을 고른 경우에만. 일체형 수냉은 기존 형상
       // RTX 6000 Ada 수냉: Alphacool 공식 ES 블록(1슬롯, 브래킷 포함)을 쓰고 포트는 카드 끝(+z) 방향
-      es = water && o.es && lastBuild && lastBuild[1].gpu === 'a6000ada' && len > 2 ? partGeo('gpu6000') : null,
+      es = water && o.es && lastBuild && lastBuild[1].gpuCool === 'custom' && lastBuild[1].gpu === 'a6000ada' && len > 2 ? partGeo('gpu6000') : null,
       // RTX 5090(GIGABYTE GAMING OC 기판용 10292) · RTX 4090(레퍼런스 기판용 13395): 측정 기판 범위·브래킷·포트(mm)
-      ek = water && o.es && lastBuild && ES_GPU[lastBuild[1].gpu],
+      ek = water && o.es && lastBuild && lastBuild[1].gpuCool === 'custom' && ES_GPU[lastBuild[1].gpu],
       eg = ek ? partGeo(ek.part) : null;
     if (eg) {
       const k = ek,
