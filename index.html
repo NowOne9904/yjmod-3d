@@ -2280,9 +2280,11 @@
     CAT = 'chassis';
     const real = realChassis(cfg.size);
     if (real && real.parts) {
-      // 조립 단계: 반투명 외형(내부 확인용). 마지막 단계: 실제 재질(흰 금속 · 검은 도장), 내부 보기에서는 상판만 숨김
+      // 조립 단계: 반투명 외형(내부 확인용), 내부 보기에서는 상판 숨김.
+      // 마지막 단계(완성품): 실제 재질(흰 금속 · 검은 도장)이고 상판은 열어 둔 상태(그리지 않음)로 내부가 보이게
       const fin = !!cfg.final;
       for (const [k, g] of Object.entries(real.parts)) {
+        if (fin && k === 'top') continue;
         const m = new THREE.Mesh(g, fin ? (k === 'black' ? M.esBlack : M.esWhite) : M.shellLite);
         m.userData.cat = 'chassis';
         if (k === 'top') m.userData.lid = true;
