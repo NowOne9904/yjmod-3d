@@ -884,6 +884,48 @@
     }
     return { A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd }, Bq: { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) } };
   }
+  // 타워 GPU 브릿지: 세로로 선 카드들의 포트를 잇는 세로 바. 반환 bt(위, 라디에이터 쪽) · bb(아래, 리저버 쪽)
+  function towerBridge(gPorts) {
+    const ps = gPorts.flat().filter(Boolean),
+      up = V(0, 1, 0),
+      dn = V(0, -1, 0);
+    if (ps[0].d.z > 0.5) {
+      // Alphacool ES 블록: 포트가 카드 끝(+z)을 향하고 카드마다 두 포트가 x로 나뉨 → 입수 · 출수 세로 레일 2개
+      const ys = ps.map((q) => q.p.y),
+        xs = [...new Set(ps.map((q) => +q.p.x.toFixed(3)))].sort((a, b) => a - b),
+        xLo = xs[0],
+        xHi = xs[xs.length - 1],
+        mz = ps[0].p.z + 0.45,
+        yT = Math.max(...ys) + 0.2,
+        yB = Math.min(...ys) - 0.2,
+        rw = Math.min(0.13, (xHi - xLo) * 0.6),
+        back = V(0, 0, -1);
+      for (const x of [xLo, xHi]) {
+        B(rw, yT - yB, 0.14, M.black, x, (yT + yB) / 2, mz);
+        B(rw * 0.45, yT - yB - 0.06, 0.06, M.coolant, x, (yT + yB) / 2, mz);
+        B(rw + 0.02, 0.03, 0.16, M.chrome, x, yT, mz);
+        B(rw + 0.02, 0.03, 0.16, M.chrome, x, yB, mz);
+      }
+      ps.forEach((q) => {
+        const r = { p: V(q.p.x, q.p.y, mz - 0.07), d: back };
+        fitting(q);
+        fitting(r);
+        hardline([ext(q, 0.13), ext(r, 0.13)], HOSE_R, M.hose);
+      });
+      return { bt: { p: V(xHi, yT, mz), d: up }, bb: { p: V(xLo, yB, mz), d: dn }, bx: xHi, mz, yT, yB };
+    }
+    ps.forEach(fitting);
+    const ys = ps.map((q) => q.p.y),
+      mz = (ps[0].p.z + ps[1].p.z) / 2,
+      bx = ps[0].p.x + 0.2,
+      yT = Math.max(...ys) + 0.2,
+      yB = Math.min(...ys) - 0.2;
+    B(0.2, yT - yB, 0.3, M.black, bx, (yT + yB) / 2, mz);
+    B(0.08, yT - yB - 0.1, 0.12, M.coolant, bx, (yT + yB) / 2, mz);
+    B(0.22, 0.03, 0.32, M.chrome, bx, yT, mz);
+    B(0.22, 0.03, 0.32, M.chrome, bx, yB, mz);
+    return { bt: { p: V(bx, yT, mz), d: up }, bb: { p: V(bx, yB, mz), d: dn }, bx, mz, yT, yB };
+  }
   let LOOP = 'custom';
   function pipe(a, mids, b, r = HOSE_R) {
     if (LOOP === 'aio') {
@@ -1926,6 +1968,7 @@
           th,
           water: wGpu,
           style: ax ? 'axial' : lk,
+          es: true,
         }),
       );
     });
@@ -1987,7 +2030,11 @@
           a1 = cA[1].p,
           L0 = b0.y + 0.2,
           L1 = a1.y + 0.45;
-        pipe(res.a, [[ra.x, L0, ra.z], [ra.x, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+        // 리저버에서 조금 올린 뒤 보드 쪽(-x)으로 비켜서 상승 → GPU 카드 끝 브릿지 레일과 같은 선을 피함
+        const gx = wGpu ? gPorts.flat().filter(Boolean).map((q) => q.p.x) : [],
+          rx = [ra.x - 0.3, ra.x + 0.3, ra.x - 0.5].sort((a, b) => Math.min(9, ...gx.map((x) => Math.abs(x - b))) - Math.min(9, ...gx.map((x) => Math.abs(x - a))))[0],
+          ry0 = ra.y + 0.25;
+        pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, L0, ra.z], [rx, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
         if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
         pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
       } else if (wCpu) {
@@ -2034,19 +2081,7 @@
           pA,
         );
       if (wGpu) {
-        const ps = gPorts.flat();
-        ps.forEach(fitting);
-        const ys = ps.map((q) => q.p.y),
-          mz = (ps[0].p.z + ps[1].p.z) / 2,
-          bx = ps[0].p.x + 0.2,
-          yT = Math.max(...ys) + 0.2,
-          yB = Math.min(...ys) - 0.2;
-        B(0.2, yT - yB, 0.3, M.black, bx, (yT + yB) / 2, mz);
-        B(0.08, yT - yB - 0.1, 0.12, M.coolant, bx, (yT + yB) / 2, mz);
-        B(0.22, 0.03, 0.32, M.chrome, bx, yT, mz);
-        B(0.22, 0.03, 0.32, M.chrome, bx, yB, mz);
-        const bt = { p: V(bx, yT, mz), d: V(0, 1, 0) },
-          bb = { p: V(bx, yB, mz), d: V(0, -1, 0) },
+        const { bt, bb, bx, mz, yT, yB } = towerBridge(gPorts),
           yG = yT + 0.3;
         // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
@@ -2064,8 +2099,8 @@
         pipe(
           bb,
           [
-            [bx, ie.y, mz],
-            [bx, ie.y, ie.z],
+            [bb.p.x, ie.y, mz],
+            [bb.p.x, ie.y, ie.z],
           ],
           inq,
         );
@@ -2191,6 +2226,7 @@
           th,
           water: wGpu,
           style: ax ? 'axial' : lk,
+          es: true,
         }),
       );
     });
@@ -2253,7 +2289,11 @@
           a1 = cA[1].p,
           L0 = b0.y + 0.2,
           L1 = a1.y + 0.45;
-        pipe(res.a, [[ra.x, L0, ra.z], [ra.x, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+        // 리저버에서 조금 올린 뒤 보드 쪽(-x)으로 비켜서 상승 → GPU 카드 끝 브릿지 레일과 같은 선을 피함
+        const gx = wGpu ? gPorts.flat().filter(Boolean).map((q) => q.p.x) : [],
+          rx = [ra.x - 0.3, ra.x + 0.3, ra.x - 0.5].sort((a, b) => Math.min(9, ...gx.map((x) => Math.abs(x - b))) - Math.min(9, ...gx.map((x) => Math.abs(x - a))))[0],
+          ry0 = ra.y + 0.25;
+        pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, L0, ra.z], [rx, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
         if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
         pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
       } else if (wCpu) {
@@ -2300,19 +2340,7 @@
           pA,
         );
       if (wGpu) {
-        const ps = gPorts.flat();
-        ps.forEach(fitting);
-        const ys = ps.map((q) => q.p.y),
-          mz = (ps[0].p.z + ps[1].p.z) / 2,
-          bx = ps[0].p.x + 0.2,
-          yT = Math.max(...ys) + 0.2,
-          yB = Math.min(...ys) - 0.2;
-        B(0.2, yT - yB, 0.3, M.black, bx, (yT + yB) / 2, mz);
-        B(0.08, yT - yB - 0.1, 0.12, M.coolant, bx, (yT + yB) / 2, mz);
-        B(0.22, 0.03, 0.32, M.chrome, bx, yT, mz);
-        B(0.22, 0.03, 0.32, M.chrome, bx, yB, mz);
-        const bt = { p: V(bx, yT, mz), d: V(0, 1, 0) },
-          bb = { p: V(bx, yB, mz), d: V(0, -1, 0) },
+        const { bt, bb, bx, mz, yT, yB } = towerBridge(gPorts),
           yG = yT + 0.3;
         // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
@@ -2330,8 +2358,8 @@
         pipe(
           bb,
           [
-            [bx, ie.y, mz],
-            [bx, ie.y, ie.z],
+            [bb.p.x, ie.y, mz],
+            [bb.p.x, ie.y, ie.z],
           ],
           inq,
         );
