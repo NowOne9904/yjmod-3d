@@ -214,6 +214,13 @@
     return null;
   }
   // 외장 라디에이터 배치: 서버 왼쪽 옆 바닥에 가로로 세움(넓은 면이 정면) + 후면에서 호스 2개
+  // 외장 라디에이터(Nova) 커플러: 랙 섀시 뒷면 왼쪽 위 2개. 안쪽 포트(+z)를 내부 루프에 직렬로 끼워 외장 라디에이터와 연결
+  // 베어본은 뒷면 오른쪽 위가 전원 모듈, 가운데가 GPU 매니폴드라 왼쪽 벽 쪽 통로에 위아래로 배치
+  let REARZ = null;
+  function novaPorts(W, H, D) {
+    const bare = S.grp !== 'diy';
+    return [0, 1].map((k) => ({ p: bare ? V(-W / 2 + 0.25, H - 0.12 - k * 0.24, -D / 2 + 0.06) : V(-W / 2 + 0.6 + k * 0.4, H - 0.4, (REARZ == null ? -D / 2 : REARZ) + 0.07), d: V(0, 0, 1) }));
+  }
   function buildNova(cfg) {
     const geo = novaGeo(),
       H = bounds.h,
@@ -276,16 +283,18 @@
     // 호스: 서버 후면 커플러 → 뒤로 → 왼쪽 → 라디에이터 오른쪽 측면 포트(위 · 아래)
     // 실제 2U 섀시(Alphacool ES 2U): 후면 패널의 호스 관통 홀 2개(Ø24mm, 패널 높이 70mm)로 호스를 뺌. 위치는 섀시 모델 실측
     const hole = !tw && S.u === 2 && REAL.d2.geo && lastBuild && lastBuild[1].size === 'd2',
-      hy = hole ? 0.699 : Math.min(H - 0.25, 0.6),
-      rz = hole ? -3.431 : -D / 2,
+      NP = !hole && !tw && S.u !== 2 ? novaPorts(W, H, D) : null,
+      hy0 = hole ? 0.699 : Math.min(H - 0.25, 0.6),
+      rz = hole ? -3.431 : NP ? NP[0].p.z - 0.06 : -D / 2,
       px = nx + sg * 1.95,
       qg = hole ? partGeo('qdc') : null;
     for (const k of [0, 1]) {
-      const sx = hole ? [-0.097, 0.456][k] : sg * (-W / 2 + 0.8 + k * 0.5),
+      const sx = NP ? NP[k].p.x : hole ? [-0.097, 0.456][k] : sg * (-W / 2 + 0.8 + k * 0.5),
+        hy = NP ? NP[k].p.y : hy0,
         py = 3.3 - k * 1.1,
         lz = Math.min(rz, nz) - 0.45 - (1 - k) * 0.45 - (qg ? 0.3 : 0),
         ox = sg * (-W / 2 - 0.12 - (1 - k) * 0.14),
-        ry = hy + (1 - k) * 0.3;
+        ry = hy + (1 - k) * (NP && NP[0].p.x === NP[1].p.x ? 0.15 : 0.3);
       // 관통 홀: Alphacool ES BLH1A 벌크헤드 퀵 커넥터(13877). 패널면이 커플링 몸체와 너트 사이에 오도록 배치, 안팎 G1/4 끝이 배관 시작점
       if (qg) for (const [kk, g] of Object.entries(qg.n)) add(g, kk === 'metal' ? M.chrome : M.black, F(sx, hy, rz + 0.08));
       else C(0.09, 0.14, M.chrome, sx, hy, rz - 0.07, null, Math.PI / 2, 0, 0);
@@ -1267,7 +1276,8 @@
   function nic(P, kind, tall = true) {
     // NIC는 속도와 관계없이 실물 ConnectX-7로 통일(예시 화면). 풀하이트 브래킷이라 2U(로우프로파일)만 기존 형상
     const ng = tall && partGeo('nic100');
-    if (ng) return addPart(ng, { pcb: M.pcb, gold: M.gold, chip: M.chip, metal: M.steel, white: M.white, led: M.led }, P);
+    // 모델 브래킷 면이 원점 기준 -0.99 → +0.1 옮겨 다른 카드 브래킷과 같은 면(후면 패널)에 맞춤
+    if (ng) return addPart(ng, { pcb: M.pcb, gold: M.gold, chip: M.chip, metal: M.steel, white: M.white, led: M.led }, P.clone().multiply(F(0, 0, 0.1)));
     // 로우프로파일 NIC 168 × 68.9mm (로컬 축은 gpu와 동일)
     const len = 1.68,
       h = 0.69;
@@ -1940,14 +1950,42 @@
         const b1 = ext(Bq),
           inq = res.side(Math.min(b1.y, res.top - 0.12)),
           ie = ext(inq);
-        pipe(
-          Bq,
-          [
-            [b1.x, b1.y, ie.z],
-            [ie.x, b1.y, ie.z],
-          ],
-          inq,
-        );
+        if (cfg.nova && U !== 2) {
+          // 외장 라디에이터: GPU 매니폴드 출구 → 매니폴드 앞을 가로질러 왼쪽 벽 통로 → 뒷면 커플러(위) → (외장 라디에이터)
+          // → 커플러(아래) → 왼쪽 벽 통로로 앞으로 → 카드 위를 가로질러 리저버. 전원 모듈(뒷면 오른쪽 위)과 매니폴드를 피함
+          const [n0, n1] = novaPorts(W, H, D),
+            e0 = ext(n0),
+            e1 = ext(n1),
+            zf = Math.max(b1.z, A.p.z) + 0.33,
+            yR = Math.min(b1.y, n1.p.y);
+          [n0, n1].forEach(fitting);
+          pipe(
+            Bq,
+            [
+              [b1.x, b1.y, zf],
+              [b1.x, n0.p.y, zf],
+              [e0.x, n0.p.y, zf],
+            ],
+            n0,
+          );
+          pipe(
+            n1,
+            [
+              [e1.x, yR, e1.z],
+              [e1.x, yR, ie.z],
+              [ie.x, yR, ie.z],
+            ],
+            inq,
+          );
+        } else
+          pipe(
+            Bq,
+            [
+              [b1.x, b1.y, ie.z],
+              [ie.x, b1.y, ie.z],
+            ],
+            inq,
+          );
       } else {
         const rb = res.b.p,
           rz1 = radR.p.z - 0.14;
@@ -2549,6 +2587,11 @@
     target.set(0, H / 2, 0);
     CAT = 'chassis';
     const real = realChassis(cfg.size);
+    // 뒷면 기준선: 실물 섀시(ES 2U · 4U) 모델의 후면 패널 안쪽 면. 보드 I/O · 카드 브래킷 · 전원이 후면 밖으로 튀어나오지 않게 이 면에 맞춤
+    const rw = real && real.parts && real.parts.white;
+    if (rw && !rw.boundingBox) rw.computeBoundingBox();
+    const RZ = rw ? rw.boundingBox.min.z + 0.015 : -D / 2;
+    REARZ = RZ;
     if (real && real.parts) {
       // 조립 단계: 반투명 외형(내부 확인용), 내부 보기에서는 상판 숨김.
       // 마지막 단계(완성품): 실제 재질(흰 금속 · 검은 도장)이고 상판은 열어 둔 상태(그리지 않음)로 내부가 보이게
@@ -2655,8 +2698,8 @@
     CAT = 'board';
     // 실제 섀시 후면 개구부 기준: 2U는 오른쪽 뒤 2U 파워, 4U는 오른쪽 뒤 세로 ATX 파워 (CAD 후면 분석)
     const ALN = U === 2 || U === 4;
-    if (U2) psu(F(W / 2 - 0.55, 0.41, -D / 2 + 1.25), 1.0, 0.7, 2.4);
-    else if (U === 4) psu(F(1.53, 0.86, -D / 2 + 0.85), 0.8, 1.45, 1.6); // 오른쪽 호스 통로(x 1.975)와 간격을 두게 안쪽으로
+    if (U2) psu(F(W / 2 - 0.55, 0.41, RZ + 1.25), 1.0, 0.7, 2.4);
+    else if (U === 4) psu(F(1.53, 0.86, RZ + 0.85), 0.8, 1.45, 1.6); // 오른쪽 호스 통로(x 1.975)와 간격을 두게 안쪽으로
     else psu(F(-W / 2 + 0.9, 0.5, fz - 1.3, 0, Math.PI, 0), 1.5, 0.86, 2.0);
     // 팬 · 라디에이터: 2U는 3 × 80mm 팬 브래킷 + 4 × 80mm 라디에이터 프레임
     CAT = 'cool';
@@ -2690,7 +2733,7 @@
       bdep = 3.05,
       bxR = U2 ? 1.0 : U === 4 ? 1.15 : W / 2 - 0.15,
       bxL = bxR - bwid,
-      zb0 = -D / 2 + 0.1,
+      zb0 = RZ + 0.1,
       zb1 = zb0 + bdep;
     // 실물 보드: EPYC 1소켓은 MZ33-AR1, Xeon 6 6700P(LGA4710) 1소켓은 X14SBI-TF. CPU · 메모리 · GPU 자리는 구성기 배치를 그대로 씀(예시 화면)
     // 예시 화면이라 소켓 수 · 세부 모델과 관계없이 Intel은 X14SBI-TF, AMD는 MZ33-AR1로 통일
@@ -2709,7 +2752,7 @@
         [ALN ? -bwid / 2 : bwid / 2 - 1.7, ALN ? -bwid / 2 + 1.7 : bwid / 2, -bdep / 2, bdep / 2 - 0.5],
       ]);
     }
-    B(1.56, U2 ? 0.42 : 0.44, 0.01, M.steel, ALN ? bxR - 0.85 : bxL + 0.6, ALN ? 0.32 : 0.35, -D / 2 - 0.006);
+    B(1.56, U2 ? 0.42 : 0.44, 0.01, M.steel, ALN ? bxR - 0.85 : bxL + 0.6, ALN ? 0.32 : 0.35, RZ - 0.006);
     // CPU · RAM
     const scx = ALN ? bxR - 0.75 : bxL + 1.05,
       czs = cfg.sockets === 2 ? [zb0 + 0.9, zb0 + 2.3] : [zb0 + 1.5],
@@ -2743,19 +2786,19 @@
       gh = wGpu ? 1.11 : ax ? 1.37 : 1.11,
       th = wGpu || cfg.gpuSlim ? 0.22 : 0.38;
     const slotX = ALN ? (i) => bxR - 1.76 - i * 0.2032 : (i) => bxR - 0.3 - i * 0.2032,
-      gz = -D / 2 + 0.06 + len / 2,
+      gz = RZ + 0.06 + len / 2,
       gPorts = [],
       cardX = [],
       occ = new Set();
     for (let i = 0; i < 7; i++) {
-      B(0.075, 0.06, 0.89, M.black, slotX(i), 0.12, -D / 2 + 0.56);
-      B(0.012, 0.055, 0.85, M.gold, slotX(i), 0.121, -D / 2 + 0.56);
+      B(0.075, 0.06, 0.89, M.black, slotX(i), 0.12, RZ + 0.56);
+      B(0.012, 0.055, 0.85, M.gold, slotX(i), 0.121, RZ + 0.56);
     }
     if (!U2)
       for (let i = 0; i < 7; i++) {
         const sx = slotX(i) + (ALN ? -0.1 : 0.1);
-        B(0.17, 1.0, 0.012, M.steel, sx, 0.62, -D / 2 - 0.008);
-        for (let k = 0; k < 6; k++) B(0.08, 0.06, 0.014, M.black, sx, 0.3 + k * 0.12, -D / 2 - 0.01);
+        B(0.17, 1.0, 0.012, M.steel, sx, 0.62, RZ - 0.008);
+        for (let k = 0; k < 6; k++) B(0.08, 0.06, 0.014, M.black, sx, 0.3 + k * 0.12, RZ - 0.01);
       }
     let gBox = null;
     if (U2 && lk === 'lp') {
@@ -2763,22 +2806,22 @@
       for (let i = 0; i < cfg.count; i++) {
         const x = slotX(i) - 0.1;
         gPorts.push(
-          gpu(F(x, 0.15 + 0.345, -D / 2 + 0.06 + 0.84), { len: 1.68, h: 0.69, th: 0.2, water: false, style: 'passive' }),
+          gpu(F(x, 0.15 + 0.345, RZ + 0.06 + 0.84), { len: 1.68, h: 0.69, th: 0.2, water: false, style: 'passive' }),
         );
       }
       {
         const nUsed = Math.min(7, cfg.count + (cfg.netCards || 0));
-        gBox = { x0: slotX(nUsed - 1) - 0.3, x1: slotX(0) + 0.1, z0: -D / 2 - 0.1, z1: -D / 2 + 1.85 };
+        gBox = { x0: slotX(nUsed - 1) - 0.3, x1: slotX(0) + 0.1, z0: RZ - 0.1, z1: RZ + 1.85 };
       } // 로우프로파일 카드 영역(높이 · 길이 전체) → 배관 금지 구역
       CAT = 'net';
       for (let n = 0; n < (cfg.netCards || 0) && cfg.count + n < 7; n++)
-        nic(F(slotX(cfg.count + n) - 0.05, 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net, !U2);
+        nic(F(slotX(cfg.count + n) - 0.05, 0.15 + 0.345, RZ + 0.06 + 0.84), cfg.net, !U2);
     } else if (U2) {
       // 2U: 90° 라이저(리어 패널 3 × PCIe 90°)로 GPU를 눕혀 층층이 장착
       const gh2 = 1.11,
         th2 = wGpu || cfg.gpuSlim ? 0.22 : 0.36,
         xg = bxL + 0.2 + gh2 / 2;
-      B(0.1, 0.1 + cfg.count * (th2 + 0.02), 0.9, M.dark, slotX(0), 0.1 + (cfg.count * (th2 + 0.02)) / 2, -D / 2 + 0.56);
+      B(0.1, 0.1 + cfg.count * (th2 + 0.02), 0.9, M.dark, slotX(0), 0.1 + (cfg.count * (th2 + 0.02)) / 2, RZ + 0.56);
       for (let l = 0; l < cfg.count; l++)
         gPorts.push(
           gpu(F(xg, 0.12 + th2 / 2 + l * (th2 + 0.02), gz, 0, 0, -Math.PI / 2), {
@@ -2796,9 +2839,9 @@
         z1: gz + len / 2 + 0.08,
       };
       // Alphacool 3 × PCIe 90° 리어 패널(25061): 세로 로우프로파일 슬롯 7개 자리를 가로 슬롯 3개로 교체
-      B(1.46, 0.74, 0.012, M.steel, xg, 0.45, -D / 2 - 0.004);
+      B(1.46, 0.74, 0.012, M.steel, xg, 0.45, RZ - 0.004);
       for (let l = 0; l < 3; l++)
-        B(gh2 + 0.04, 0.17, 0.02, l < cfg.count ? M.alu : M.dark, xg, 0.12 + th2 / 2 + l * (th2 + 0.02), -D / 2 - 0.014);
+        B(gh2 + 0.04, 0.17, 0.02, l < cfg.count ? M.alu : M.dark, xg, 0.12 + th2 / 2 + l * (th2 + 0.02), RZ - 0.014);
     } else {
       const used = cfg.gpuSlim || cfg.gpu1s
         ? [0, 1, 2, 3, 4, 5, 6].slice(0, cfg.count)
@@ -2819,7 +2862,7 @@
         [6, 5, 4, 3, 2]
           .filter((i) => !occ.has(i))
           .slice(0, cfg.netCards)
-          .forEach((i) => nic(F(slotX(i) + (ALN ? -0.05 : 0.05), 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net, !U2));
+          .forEach((i) => nic(F(slotX(i) + (ALN ? -0.05 : 0.05), 0.15 + 0.345, RZ + 0.06 + 0.84), cfg.net, !U2));
       }
     }
     // 수냉 루프
@@ -2828,14 +2871,14 @@
     if (U2) {
       if (gBox) OBS.push(gBox);
       OBS.push(
-        { x0: W / 2 - 1.1, x1: W / 2, z0: -D / 2, z1: -D / 2 + 2.5 },
+        { x0: W / 2 - 1.1, x1: W / 2, z0: RZ, z1: RZ + 2.5 },
         { x0: -W / 2, x1: W / 2, z0: radZ - 0.2, z1: fzw + 0.25 },
       );
     }
     // 세운 GPU 카드가 차지하는 영역(호스 경로 계산용, 2U 제외)
     const GB =
       !U2 && cardX.length
-        ? { x0: Math.min(...cardX) - 0.3, x1: Math.max(...cardX) + 0.3, z0: -D / 2 - 0.1, z1: gz + len / 2 + 0.1, y: Math.max(0.15 + gh, GPU_TOP) + 0.12 }
+        ? { x0: Math.min(...cardX) - 0.3, x1: Math.max(...cardX) + 0.3, z0: RZ - 0.1, z1: gz + len / 2 + 0.1, y: Math.max(0.15 + gh, GPU_TOP) + 0.12 }
         : null;
     // 팬 벽(라디에이터 + ES 4U 섀시의 팬 브래킷 윗면, 섀시 모델에서 측정한 높이 y 1.571) 위를 넘는 호스는 그보다 높게
     const FW = !U2
@@ -2849,7 +2892,7 @@
     const SLOTS = !U2 && real && real.parts && cfg.size === 'd4' ? [{ x: -1.975, y: 0.65 }, { x: 1.975, y: 0.65 }] : [];
     if (w !== 'none') {
       const res = U2
-          ? reservoir(W / 2 - 0.5, 0.02, -D / 2 + 2.95, 0.3)
+          ? reservoir(W / 2 - 0.5, 0.02, RZ + 2.95, 0.3)
           : U === 4
             ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6))
             : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6)),
@@ -3026,6 +3069,14 @@
           pipe(A, [[a.x, Y, a.z], ...mid(Y, zf).map((v) => v.toArray()), [e.x, Y, e.z]], Bq);
         }
       };
+      // 외장 라디에이터가 필요한 구성: 내부 라디에이터로 가기 전에 뒷면 커플러 → 외장 라디에이터 → 커플러로 직렬 연결
+      const NP = cfg.nova && !U2 ? novaPorts(W, H, D) : null;
+      if (NP) NP.forEach((q) => (fitting(q), RIS.push(ext(q))));
+      const novaR = (A, Bq) => {
+        if (!NP) return route(A, Bq);
+        route(A, NP[1]);
+        route(NP[0], Bq);
+      };
       let prev = res.a;
       if (wCpu) RIS.push(...cpuPorts.flat().map((q) => ext(q)));
       // ES GPU 블록(포트가 카드 끝 +z) 4장 이하: 카드마다 호스 2개를 바닥의 ES Distro Plate Parallel C5로 모아 한 쌍으로 빼냄
@@ -3038,7 +3089,8 @@
           cxm = pCards.reduce((s0, c) => s0 + c[0].p.x, 0) / N,
           pzP = Math.max(...pCards.flat().map((q) => q.p.z)),
           px = Math.min(W / 2 - 0.95, Math.max(-W / 2 + 0.85, cxm - pos.reduce((a0, b0) => a0 + b0, 0) / N));
-        DP = distroPlate(F(px, 0.03, pzP + 0.72));
+        // 카드 끝에서 0.72 앞(라디에이터 뒷면과 겹치지 않는 범위)
+        DP = distroPlate(F(px, 0.03, Math.min(pzP + 0.72, radZ - 0.49)));
         pCards.forEach((c, i) => {
           const [lo, hi] = c[0].p.y <= c[1].p.y ? c : [c[1], c[0]],
             s2 = DP.g2s[DP_X.indexOf(pos[i]) - 1],
@@ -3061,7 +3113,7 @@
             prev = cp[1];
           });
         }
-        route(prev, radL);
+        novaR(prev, radL);
         DP.plug();
       } else {
       if (wCpu) {
@@ -3070,7 +3122,7 @@
           prev = cp[1];
         });
       }
-      route(prev, radL);
+      novaR(prev, radL);
       if (wGpu && U2 && gPorts.flat().filter(Boolean).length) {
         // 눕힌 카드는 블록끼리 직렬 연결
         // 층층이 쌓인 카드 블록은 끝단의 세로 브릿지 하나로 병렬 연결 (튜브 교차 없음)
