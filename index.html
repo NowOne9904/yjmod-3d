@@ -1525,7 +1525,7 @@
   }
   function hdd(P) {
     // 16TB SATA를 고른 경우: 실물 Seagate Exos X18 16TB(24TB SAS는 모델이 없어 기존 형상)
-    const hg = lastBuild && lastBuild[1].hddM === 'h16' && partGeo('hddX18');
+    const hg = partGeo('hddX18'); // 3.5인치 HDD는 용량과 관계없이 같은 외관(Exos X18)
     if (hg) return addPart(hg, { dark: M.black, alu: M.alu, metal: M.steel, gold: M.gold, pcb: M.pcb, white: M.white }, P);
     // 3.5" HDD 147 × 101.6 × 26.1mm, 정면 +z
     B(1.0, 0.17, 1.47, M.alu, 0, -0.035, -0.735, P);
