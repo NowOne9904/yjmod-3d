@@ -2756,6 +2756,11 @@
         { x0: -W / 2, x1: W / 2, z0: radZ - 0.2, z1: fzw + 0.25 },
       );
     }
+    // 세운 GPU 카드가 차지하는 영역(호스 경로 계산용, 2U 제외)
+    const GB =
+      !U2 && cardX.length
+        ? { x0: Math.min(...cardX) - 0.3, x1: Math.max(...cardX) + 0.3, z0: -D / 2 - 0.1, z1: gz + len / 2 + 0.1, y: 0.15 + gh + 0.12 }
+        : null;
     if (w !== 'none') {
       const res = U2
           ? reservoir(W / 2 - 0.5, 0.02, -D / 2 + 2.95, 0.3)
@@ -2858,7 +2863,21 @@
           [0, 1, 2, 3].forEach((i) => [0, 1, 2, 3].forEach((zf) => cand.push([Y0 - 0.03 - ((ln + i) % 4) * 0.18, zf])));
           // 아직 연결하지 않은 CPU 포트의 세로 배관 자리(RIS)도 피함
           const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.38, r.z)]), // 나중 배관은 맨 위 단보다 낮은 단을 쓰므로 세로 자리는 그 높이까지만
-            [Y, zf] = cand.find(([y, z]) => ![...DRAWN, ...ris].some((q) => polyNear(path(y, z), q, 0.17))) || cand[0];
+            // GPU 카드 영역(카드 높이 + 여유) 아래 높이로 카드 위를 가로지르는 경로는 제외(호스가 카드를 관통하지 않게)
+            thruGpu = (y, z) => {
+              if (!GB || y > GB.y) return false;
+              const q = path(y, z);
+              for (let i = 2; i < q.length - 3; i++) {
+                const m = q[i],
+                  n = q[i + 1];
+                if (Math.max(m.x, n.x) > GB.x0 && Math.min(m.x, n.x) < GB.x1 && Math.max(m.z, n.z) > GB.z0 && Math.min(m.z, n.z) < GB.z1) return true;
+              }
+              return false;
+            },
+            [Y, zf] =
+              cand.find(([y, z]) => !thruGpu(y, z) && ![...DRAWN, ...ris].some((q) => polyNear(path(y, z), q, 0.17))) ||
+              cand.find(([y, z]) => !thruGpu(y, z)) ||
+              cand[0];
           DRAWN.push(path(Y, zf));
           pipe(A, [[a.x, Y, a.z], ...mid(Y, zf).map((v) => v.toArray()), [e.x, Y, e.z]], Bq);
         }
