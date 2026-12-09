@@ -1341,7 +1341,7 @@
     B(0.075, 0.09, 0.035, M.latch, 0, 0.05, -0.72, P);
   }
   function dimm(P, spread) {
-    const rg = !spread && partGeo('rdimm');
+    const rg = partGeo('rdimm'); // 서버 · 워크스테이션 모두 같은 RDIMM 외관
     if (rg) return addPart(rg, { pcb: M.pcb, gold: M.gold, chip: M.chip, metal: M.steel, white: M.white }, P);
     B(0.012, 0.31, 1.33, M.dimm, 0, 0.205, 0, P);
     B(0.014, 0.012, 1.2, M.gold, 0, 0.055, 0, P);
