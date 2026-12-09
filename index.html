@@ -331,6 +331,8 @@
     gpuPro6000: { url: 'models/alphacool-es-rtxpro6000-ws-5100182-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
     esJet: { url: 'models/alphacool-es-jet-1u-10229.glb', raw: true },
+    // distroC5: Alphacool ES Distro Plate Parallel C5(13024). cover = 블랙 아세탈 본체, metal = 니켈 베이스 · 나사, dark = 측면 플러그. 원점 = 바닥 중앙
+    distroC5: { url: 'models/alphacool-es-distro-plate-parallel-c5-13024.glb', raw: true },
   };
   // 실물 모델 로딩 대기: 지금 구성에 필요한 모델이 아직 내려받는 중이면 기존(임시) 형상을 보여 주지 않고
   // 다 불러온 뒤 한 번에 표시(최대 8초, 실패 · 지연 시 그대로 표시). 나머지 모델은 첫 화면 뒤 미리 받아 둠
@@ -917,6 +919,44 @@
       B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x1m, my, z);
     }
     return { A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd }, Bq: { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) } };
+  }
+  // Alphacool ES Distro Plate Parallel C5(13024): 본체 130 × 56 × 22.5mm, G1/4 22개(공식 STEP 포트 위치). 원점 = 바닥 중앙, 상면 +y
+  // 포트 그룹(제조사 매뉴얼 6쪽): g1 = 뒤쪽 줄 x -0.52 + 왼쪽 끝면(3개), g2 = 뒤쪽 줄 x -0.26 ~ 0.52 + 오른쪽 끝면(9개), g3 = 앞쪽 줄 전체(10개)
+  // 카드마다 호스 2개를 플레이트로 모으고(g2 공급 · g3 회수) 플레이트에서 한 쌍으로 빼냄. 쓰지 않는 상면 · 끝면 포트는 플러그
+  const DP_X = [-0.52, -0.26, 0, 0.26, 0.52];
+  function distroPlate(P) {
+    const g = partGeo('distroC5'),
+      real = !!(lastBuild && lastBuild[1].final);
+    if (g) {
+      const mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: real ? M.black : M.ptL };
+      for (const [n, gg] of Object.entries(g.n)) add(gg, mat[n] || M.pt, P);
+    } else B(1.3, 0.225, 0.56, M.pt, 0, 0.1125, 0, P);
+    const up = wd(P, 0, 1, 0),
+      top = (x, row) => ({ p: wp(P, x, 0.225, row * 0.145), d: up, lx: x, lz: row * 0.145 }),
+      used = new Set();
+    return {
+      P,
+      g1: top(-0.52, -1),
+      g1e: { p: wp(P, -0.65, 0.115, 0), d: wd(P, -1, 0, 0), end: -1 },
+      g2: DP_X.slice(1).map((x) => top(x, -1)),
+      // g2 뒤쪽 측면 포트(카드 쪽 -z를 향함, 측면 포트에는 모델에 슬롯 플러그가 들어 있음)
+      g2s: DP_X.slice(1).map((x) => ({ p: wp(P, x, 0.115, -0.28), d: wd(P, 0, 0, -1) })),
+      g2e: { p: wp(P, 0.65, 0.115, 0), d: wd(P, 1, 0, 0), end: 1 },
+      g3: DP_X.map((x) => top(x, 1)),
+      use(q) {
+        used.add(q);
+        return q;
+      },
+      plug() {
+        // 쓰지 않는 포트: G1/4 플러그
+        for (const q of [this.g1, ...this.g2, ...this.g3])
+          if (!used.has(q)) {
+            Cs(0.068, 0.025, real ? M.black : M.ptL, q.lx, 0.237, q.lz, P);
+            Cs(0.03, 0.028, M.chrome, q.lx, 0.24, q.lz, P);
+          }
+        for (const q of [this.g1e, this.g2e]) if (!used.has(q)) Cs(0.068, 0.025, real ? M.black : M.ptL, q.end * 0.662, 0.115, 0, P, 0, 0, Math.PI / 2);
+      },
+    };
   }
   // 타워 GPU 브릿지: 세로로 선 카드들의 포트를 잇는 세로 바. 반환 bt(위, 라디에이터 쪽) · bb(아래, 리저버 쪽)
   function towerBridge(gPorts) {
@@ -2812,6 +2852,42 @@
       };
       let prev = res.a;
       if (wCpu) RIS.push(...cpuPorts.flat().map((q) => ext(q)));
+      // ES GPU 블록(포트가 카드 끝 +z) 4장 이하: 카드마다 호스 2개를 바닥의 ES Distro Plate Parallel C5로 모아 한 쌍으로 빼냄
+      const pCards = wGpu && !U2 ? gPorts.filter((c) => c && c.length > 1 && c[0].d.z > 0.5) : [];
+      let DP = null;
+      if (pCards.length && pCards.length <= 4 && pCards.length === gPorts.filter(Boolean).length) {
+        pCards.sort((m, n) => m[0].p.x - n[0].p.x);
+        const N = pCards.length,
+          pos = DP_X.slice(5 - N),
+          cxm = pCards.reduce((s0, c) => s0 + c[0].p.x, 0) / N,
+          pzP = Math.max(...pCards.flat().map((q) => q.p.z)),
+          px = Math.min(W / 2 - 0.85, Math.max(-W / 2 + 0.85, cxm - pos.reduce((a0, b0) => a0 + b0, 0) / N));
+        DP = distroPlate(F(px, 0.03, pzP + 0.72));
+        pCards.forEach((c, i) => {
+          const [lo, hi] = c[0].p.y <= c[1].p.y ? c : [c[1], c[0]],
+            s2 = DP.g2s[DP_X.indexOf(pos[i]) - 1],
+            s3 = DP.use(DP.g3[DP_X.indexOf(pos[i])]);
+          // 아래 포트 → 카드 쪽 측면(공급 g2), 위 포트 → 플레이트 위를 넘어 앞쪽 줄 상면(회수 g3): 두 호스가 위아래로 나뉘어 교차 없음
+          pipe(lo, [], s2);
+          DRAWN.push([lo.p, ext(lo), ext(s2), s2.p]);
+          const m1 = [s3.p.x, Math.max(hi.p.y, s3.p.y + 0.4), s3.p.z];
+          pipe(hi, [m1], s3);
+          DRAWN.push([hi.p, ext(hi), V(...m1), ext(s3), s3.p]);
+        });
+        // 나중에 잇는 플레이트 포트의 세로 배관 자리를 먼저 비워 둠
+        RIS.push(ext(DP.g3[0]), ext(DP.g2e));
+        // 플레이트 입 · 출구 배관을 먼저 그려 높이 단을 확보한 뒤 CPU 배관이 그 사이를 피해 감
+        route(radR, DP.use(DP.g2e));
+        route(DP.use(DP.g3[0]), res.side(Math.max(0.4, res.top - 0.25)));
+        if (wCpu) {
+          cpuPorts.forEach((cp) => {
+            route(prev, cp[0]);
+            prev = cp[1];
+          });
+        }
+        route(prev, radL);
+        DP.plug();
+      } else {
       if (wCpu) {
         cpuPorts.forEach((cp) => {
           route(prev, cp[0]);
@@ -2847,6 +2923,7 @@
         route(radR, A);
         route(Bq, res.side(Math.max(0.4, res.top - 0.25)));
       } else route(radR, res.b);
+      }
     }
     flush();
   }
