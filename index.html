@@ -1621,23 +1621,26 @@
         side: (y) => ({ p: V(x, Math.min(Math.max(y, y0 + 0.08), top - 0.08), z - 0.18), d: V(0, 0, -1) }),
       };
     }
-    // 커스텀 수냉 · 2U(높이 여유 없음): 실물 Alphacool ES Reservoir 1U DDC(15377). 긴 변을 섀시 깊이 방향으로, OUT · IN rear 면(+X)이 앞(+z)을 보게 눕힘.
+    // 커스텀 수냉 · 랙 전체(2U · 4U · 6U, 조립형 · 베어본): 실물 Alphacool ES Reservoir 1U DDC(15377). 긴 변을 섀시 깊이 방향으로, OUT · IN rear 면(+X)이 앞(+z)을 보게 눕힘.
     // 코드 좌표는 실물의 좌우 반전이므로 m 형상 사용. a = OUT, b = IN rear(OUT 옆), side = 섀시 안쪽을 보는 측면 IN
-    const r1 = rh < 0.9 ? partGeo('res1u') : null;
+    const r1 = rh < 0.9 || (S && S.grp !== 'tower') ? partGeo('res1u') : null;
     if (r1) {
-      // face 'in': 긴 변을 좌우로, OUT · IN 면이 섀시 안쪽(중앙)을 보게. 기본: 긴 변을 깊이 방향으로, 앞(+z)을 보게
-      const P = F(x, y0, z, 0, face === 'in' ? (x > 0 ? 0 : Math.PI) : Math.PI / 2, 0),
+      // face 'in': 긴 변을 좌우로, OUT · IN 면이 섀시 안쪽(중앙)을 보게. 'back': 긴 변을 깊이 방향으로, 뒤(-z)를 보게. 기본: 앞(+z)을 보게
+      const P = F(x, y0, z, 0, face === 'in' ? (x > 0 ? 0 : Math.PI) : face === 'back' ? -Math.PI / 2 : Math.PI / 2, 0),
         real = !!(lastBuild && lastBuild[1].final);
       for (const g of Object.values(r1.m)) add(g, real ? M.novaReal : M.pt, P);
       // 포트(모델 mm: X, Y, Z와 축 방향) → m 형상 로컬(-X, Z, -Y)/100
       const pt = (bx, by, bz, dx, dy, dz) => ({ p: wp(P, -bx / 100, bz / 100, -by / 100), d: wd(P, -dx, dz, -dy) }),
         sA = pt(-31.43, -30.14, 20.0, 0, -1, 0),
         sB = pt(-31.43, 30.14, 20.0, 0, 1, 0);
+      const aO = pt(49.24, 12.5, 13.5, 1, 0, 0),
+        // 측면 IN: 벽 가까이 놓이면 섀시 안쪽 면, 가운데 놓이면 OUT 반대쪽 면(복귀 배관이 OUT 배관을 넘지 않게)
+        kx = Math.abs(x) > 0.5 ? x : aO.p.x - x;
       return {
         top: y0 + 0.4,
-        a: pt(49.24, 12.5, 13.5, 1, 0, 0),
+        a: aO,
         b: pt(49.24, -12.5, 13.5, 1, 0, 0),
-        side: () => (Math.abs(sA.d.x) > 0.5 ? (sA.d.x * x < 0 ? sA : sB) : sA.d.z > 0 ? sA : sB),
+        side: () => (Math.abs(sA.d.x) > 0.5 ? (sA.d.x * kx < 0 ? sA : sB) : sA.d.z > 0 ? sA : sB),
       };
     }
     // 커스텀 수냉 · 높이 여유가 있을 때(145mm): 실물 Alphacool DDCzero 플랫 리저버. 측면 포트가 섀시 안쪽을 보도록 좌우 반전 선택
@@ -2045,7 +2048,8 @@
           rz1 = radR.p.z - 0.14,
           yD = Math.min(H - 0.1, Math.max(a1.y, lineY + 0.18));
         // CPU 배관(lineY) 위로 넘어갈 높이가 없으면 라디에이터 쪽 측면을 따라 낮게 뒤로 보낸 뒤 매니폴드로 (CPU 배관과 교차 없음)
-        if (yD < lineY + 0.17)
+        // 외장 라디에이터가 있으면 공급 · 복귀 배관이 위쪽을 가로지르므로 입수 배관은 항상 낮은 측면 차선
+        if (yD < lineY + 0.17 || (cfg.nova && U !== 2))
           pipe(
             radR,
             [
@@ -2076,12 +2080,10 @@
             e1 = ext(n1),
             // 공급: 매니폴드 출구 높이 그대로 카드 끝 앞을 가로질러 왼쪽 벽 → 벽에서 올라가 위 커플러.
             // 복귀: 아래 커플러 → 벽을 따라 앞으로 → 공급 세로 구간보다 뒤(zr)에서 카드 위를 가로질러 → 리저버
-            zf = Math.max(b1.z, A.p.z) + 0.33,
+            zf = Math.max(Math.max(b1.z, A.p.z) + 0.1, ie.z - 0.2),
             yR = n1.p.y,
             // 공급이 복귀보다 낮게 출발하면(벽에서 세로로 올라감) 복귀는 그 세로 구간 뒤에서 가로지름
-            zr = b1.y < yR + 0.17 ? zf - 0.3 : ie.z,
-            // 리저버 앞 입수 배관(라디에이터 → 매니폴드)을 넘지 않도록 리저버 포트 높이까지 먼저 내려온 뒤 들어감
-            xd = ie.x - 0.35;
+            zr = b1.y < yR + 0.17 ? zf - 0.3 : ie.z;
           [n0, n1].forEach(fitting);
           pipe(
             Bq,
@@ -2097,10 +2099,8 @@
             [
               [e1.x, yR, e1.z],
               [e1.x, yR, zr],
-              [xd, yR, zr],
-              [xd, ie.y, zr],
-              [xd, ie.y, ie.z],
-              [ie.x, ie.y, ie.z],
+              [ie.x, yR, zr],
+              [ie.x, yR, ie.z],
             ],
             inq,
           );
@@ -3021,8 +3021,8 @@
       const res = U2
           ? reservoir(W / 2 - 0.62, 0.02, RZ + 2.9, 0.3, 'in')
           : U === 4
-            ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6))
-            : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6)),
+            ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6), 'back')
+            : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6), 'back'),
         Y0 = H - 0.07;
       let k = 0;
       const PINS = [],
