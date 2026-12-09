@@ -1626,22 +1626,26 @@
     const r1 = rh < 0.9 || (S && S.grp !== 'tower') ? partGeo('res1u') : null;
     if (r1) {
       // face 'in': 긴 변을 좌우로, OUT · IN 면이 섀시 안쪽(중앙)을 보게. 'back': 긴 변을 깊이 방향으로, 뒤(-z)를 보게. 기본: 앞(+z)을 보게
-      const P = F(x, y0, z, 0, face === 'in' ? (x > 0 ? 0 : Math.PI) : face === 'back' ? -Math.PI / 2 : Math.PI / 2, 0),
+      // 원본 모델은 펌프 자리(홈)가 위로 놓여 있음. 실물(제품 사진)은 홈이 아래, DDC 펌프 몸체가 그 밑에 붙음 → 긴 축 기준으로 뒤집고 펌프 높이만큼 올림
+      const ry = face === 'in' ? (x > 0 ? 0 : Math.PI) : face === 'back' ? -Math.PI / 2 : Math.PI / 2,
+        hp = 0.3,
+        P = F(x, y0 + hp + 0.4, z, 0, ry + Math.PI, Math.PI),
         real = !!(lastBuild && lastBuild[1].final);
       for (const g of Object.values(r1.m)) add(g, real ? M.novaReal : M.pt, P);
+      // DDC 펌프 몸체(별도 판매 Laing DDC의 단순 형상, 약 60 × 60mm): 펌프 자리 중심(모델 x 11.1mm) 아래
+      B(0.6, hp, 0.6, M.black, -0.111, 0.4 + hp / 2, 0, P);
       // 펌프 자리(펌프탑 가운데 홈, 원본 모델 실측: 중심 x 11.1mm, 안착면 높이 19mm, M4 50mm 간격)를 DDC 펌프 덮개 형상으로 막음.
       // 별도 판매 DDC 펌프의 단순 표현(제조사 형상 아님): 52 × 52mm 몸체를 하우징 윗면(40mm)까지 채우고 윗면에 Ø46mm 원판
-      B(0.52, 0.21, 0.52, M.black, -0.111, 0.295, 0, P);
-      C(0.23, 0.012, M.dark, -0.111, 0.405, 0, P);
       // 포트(모델 mm: X, Y, Z와 축 방향) → m 형상 로컬(-X, Z, -Y)/100
       const pt = (bx, by, bz, dx, dy, dz) => ({ p: wp(P, -bx / 100, bz / 100, -by / 100), d: wd(P, -dx, dz, -dy) }),
         sA = pt(-31.43, -30.14, 20.0, 0, -1, 0),
         sB = pt(-31.43, 30.14, 20.0, 0, 1, 0);
       const aO = pt(49.24, 12.5, 13.5, 1, 0, 0),
-        // 측면 IN: 벽 가까이 놓이면 섀시 안쪽 면, 가운데 놓이면 OUT 반대쪽 면(복귀 배관이 OUT 배관을 넘지 않게)
-        kx = Math.abs(x) > 0.5 ? x : aO.p.x - x;
+        // 측면 IN: 벽 가까이 놓이면 섀시 안쪽 면. 가운데 놓이면 'in'(2U)은 OUT 반대쪽 면, 깊이 방향(4U · 6U)은 OUT과 같은 쪽 면
+        // (OUT 배관은 반대편 팬 벽 통로로 나가고 복귀 배관은 같은 쪽 통로로 들어와 서로 넘지 않음)
+        kx = Math.abs(x) > 0.5 ? x : face === 'in' ? aO.p.x - x : x - aO.p.x;
       return {
-        top: y0 + 0.4,
+        top: y0 + hp + 0.4,
         a: aO,
         b: pt(49.24, -12.5, 13.5, 1, 0, 0),
         side: () => (Math.abs(sA.d.x) > 0.5 ? (sA.d.x * kx < 0 ? sA : sB) : sA.d.z > 0 ? sA : sB),
@@ -3090,7 +3094,7 @@
             // 리저버 OUT(앞쪽 포트)은 바깥 통로, 복귀(IN)는 안쪽 통로: 앞쪽 가로 구간끼리 교차하지 않음
             for (const xc of [Math.max(a.z, e.z) > res.a.p.z - 0.1 ? 1.975 : 1.865])
               // 팬 벽 앞쪽 꺾는 차선은 브래킷 앞 플랜지(섀시 실측 z 0.8 ~ 1.0, 높이 0.78까지)를 벗어난 뒤
-              for (const zk of [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [radZ - 0.36 - i * 0.12, fzw + 0.7 + i * 0.1])) {
+              for (const zk of [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [radZ - 0.36 - i * 0.12, fzw + 0.8 + i * 0.1])) {
                 const back = a.z < fzw;
                 if (back === zk < fzw) {
                   LANE.add([
@@ -3212,7 +3216,12 @@
             },
             fine = (c) => !overGpu(c) && legOk(c, 2, 1, A.d) && legOk(c, c.length - 3, -1, Bq.d);
           const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.38, r.z)]),
-            q = C.find((c) => fine(c) && ![...DRAWN, ...ris].some((d) => polyNear(c, d, 0.17))) || C.find(fine) || C[0];
+            q =
+              C.find((c) => fine(c) && ![...DRAWN, ...ris].some((d) => polyNear(c, d, 0.17))) ||
+              // 여유 0.17을 다 못 지키면 겹치지만 않게(호스 지름 + 여유), 아직 잇지 않은 세로 배관 자리는 그대로 피함
+              C.find((c) => fine(c) && !ris.some((d) => polyNear(c, d, 0.17)) && !DRAWN.some((d) => polyNear(c, d, 0.165))) ||
+              C.find(fine) ||
+              C[0];
           DRAWN.push(q);
           pipe(A, q.slice(2, -2).map((v) => v.toArray()), Bq);
         } else {
