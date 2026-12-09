@@ -189,6 +189,7 @@
     });
   }
   function novaGeo() {
+    if (BUILDING) NOVA.need = true;
     if (NOVA.geo) return NOVA.geo;
     if (NOVA.busy) return null;
     NOVA.busy = true;
@@ -331,9 +332,40 @@
     // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
     esJet: { url: 'models/alphacool-es-jet-1u-10229.glb', raw: true },
   };
+  // 실물 모델 로딩 대기: 지금 구성에 필요한 모델이 아직 내려받는 중이면 기존(임시) 형상을 보여 주지 않고
+  // 다 불러온 뒤 한 번에 표시(최대 8초, 실패 · 지연 시 그대로 표시). 나머지 모델은 첫 화면 뒤 미리 받아 둠
+  let BUILDING = false,
+    HOLD_T = 0,
+    LOADER = null,
+    holdTimer = 0,
+    preloaded = false;
+  function assetsPending() {
+    const busy = (r) => r.need && r.busy && !r.geo && !r.fail;
+    return Object.values(PART).some(busy) || Object.values(REAL).some(busy) || busy(NOVA);
+  }
+  function holdVis() {
+    if (!root) return;
+    const wait = assetsPending() && performance.now() < HOLD_T;
+    root.visible = dimG.visible = !wait;
+    if (LOADER) LOADER.style.display = wait ? 'block' : 'none';
+    dirty = true;
+    clearTimeout(holdTimer);
+    if (wait) holdTimer = setTimeout(holdVis, 200);
+    else if (!preloaded) {
+      preloaded = true;
+      const pre = () => {
+        BUILDING = false;
+        Object.keys(PART).forEach(partGeo);
+        Object.keys(REAL).forEach(realChassis);
+        novaGeo();
+      };
+      'requestIdleCallback' in window ? requestIdleCallback(pre, { timeout: 3000 }) : setTimeout(pre, 1500);
+    }
+  }
   function partGeo(key) {
     const r = PART[key];
     if (!r || r.fail) return null;
+    if (BUILDING) r.need = true;
     if (r.geo) return r.geo;
     if (r.busy) return null;
     r.busy = true;
@@ -394,7 +426,7 @@
         }
         for (const [k, q] of Object.entries(r.ports || {})) geo.ports[k] = V(q[0] + off.x, q[1] + off.y, q[2] + off.z);
         r.geo = geo;
-        if (lastBuild) window.YJ3D.build(...lastBuild);
+        if (lastBuild && r.need) window.YJ3D.build(...lastBuild);
       },
       undefined,
       () => {
@@ -417,6 +449,7 @@
   function realChassis(key) {
     const r = REAL[key];
     if (!r) return null;
+    if (BUILDING) r.need = true;
     if (r.geo) return r.geo;
     if (!r.busy) {
       r.busy = true;
@@ -488,6 +521,7 @@
           r.geo = g;
           if (
             lastBuild &&
+            r.need &&
             (lastBuild[0].grp === 'diy'
               ? REAL[lastBuild[1].size]
               : lastBuild[0].grp === 'tower' && lastBuild[1].size === 'full')
@@ -3207,6 +3241,15 @@
       scene.add(root);
       dimG = new THREE.Group();
       scene.add(dimG);
+      const lp = canvas.parentElement;
+      if (lp) {
+        if (getComputedStyle(lp).position === 'static') lp.style.position = 'relative';
+        LOADER = document.createElement('div');
+        LOADER.textContent = '3D 모델 불러오는 중…';
+        LOADER.style.cssText =
+          'position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);color:rgba(255,255,255,.72);font-size:13px;font-weight:600;letter-spacing:.02em;pointer-events:none;display:none;z-index:2';
+        lp.appendChild(LOADER);
+      }
       // 앰비언트 오클루전 (데스크톱만, 모바일은 그림자까지만)
       if (!mobile)
         try {
@@ -3288,7 +3331,9 @@
     },
     build(size, cfg, w, drop) {
       if (!renderer) return;
+      if (root.visible) HOLD_T = performance.now() + 8000;
       lastBuild = [size, cfg, w];
+      BUILDING = true;
       PREV = drop && drop !== 'all' ? snapshot(drop) : null;
       S = size;
       clear(root);
@@ -3329,6 +3374,8 @@
         target.y = Math.max(target.y, 1.3);
       }
       if (MIR !== wasMIR) setView(lastView, true); // 실제 타워 모델이 늦게 로드돼 화면 방향이 바뀌면 카메라도 맞춤
+      BUILDING = false;
+      holdVis();
       if (!reduce && drop) startDrop(drop);
       dirty = true;
     },
