@@ -33,7 +33,7 @@ window.YJ = (function () {
     { id: 'r4090', fam: 'NVIDIA GeForce', name: 'RTX 4090', sub: '24GB · 450W', vram: 24, w: 450, look: 'axial', es1: true }
   ];
   // 네트워크 · 소프트웨어 · 보증
-  var NETS = [{ id: '10g', name: '10GbE 듀얼 포트', sub: '온보드 · 기본 포함', cards: 0 }, { id: '25g', name: '25GbE 듀얼 SFP28', sub: 'NIC 1장', cards: 1 }, { id: '100g', name: '100GbE 듀얼 QSFP28', sub: 'NIC 1장', cards: 1 }, { id: '400g', name: '400Gb/s InfiniBand NDR', sub: 'NIC 2장 · 멀티 노드 학습', cards: 2, rack: true }];
+  var NETS = [{ id: '10g', name: '10GbE 듀얼 포트', sub: '온보드 · 기본 포함', cards: 0 }, { id: '25g', name: '25GbE 듀얼 SFP28', sub: 'NIC 1장', cards: 1 }, { id: '100g', name: '100GbE 듀얼 QSFP112', sub: 'NIC 1장', cards: 1 }, { id: '400g', name: '400Gb/s InfiniBand NDR', sub: 'NIC 2장 · 멀티 노드 학습', cards: 2, rack: true }];
   var OSES = [{ id: 'none', name: '설치 안 함' }, { id: 'ubuntu', name: 'Ubuntu 24.04 LTS', sub: 'CUDA · 드라이버 세팅' }, { id: 'rocky', name: 'Rocky Linux 9', sub: 'CUDA · 드라이버 세팅' }, { id: 'winsrv', name: 'Windows Server 2025', rack: true }, { id: 'win11', name: 'Windows 11 Pro', sub: 'for Workstations', tower: true }];
   var WARRS = [{ id: '3y', name: '3년 무상 보증', sub: '기본 포함' }, { id: '5y', name: '5년 연장 보증', sub: '부품 · 출장 수리' }];
   // CPU 라인업 (v: 추천 제품 매칭용 제조사 계열, single: 싱글 소켓 전용)

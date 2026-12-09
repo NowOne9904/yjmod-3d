@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261207"></script>
+<script src="js/configurator.js?v=20261209"></script>
 
 
 <script type="importmap">
@@ -901,7 +901,7 @@
       }
     return false;
   }
-  function gpuManifold(gPorts, cardX, lift = 0.2, rhTop = 0.2) {
+  function gpuManifold(gPorts, cardX, lift = 0.2, rhTop = 0.2, xMax = Infinity) {
     const cards = gPorts.filter((c) => c && c.length > 1),
       ps = cards.flat(),
       fwd = V(0, 0, 1);
@@ -947,7 +947,12 @@
       B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x0m, my, z);
       B(0.03, rhTop + 0.02, dz + 0.02, M.chrome, x1m, my, z);
     }
-    return { A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd }, Bq: { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) } };
+    // 매니폴드 끝이 옆벽에 가까우면(카드가 많을 때) 출수구를 옆이 아닌 위로 냄 → 호스가 옆벽에 닿지 않음
+    const nearWall = x1m + 0.3 > xMax;
+    return {
+      A: { p: V(x1m - 0.12, my, zIn + dz / 2), d: fwd },
+      Bq: nearWall ? { p: V(x1m - 0.34, my + rhTop / 2, zOut), d: V(0, 1, 0) } : { p: V(x1m + 0.015, my, zOut), d: V(1, 0, 0) },
+    };
   }
   // Alphacool ES Distro Plate Parallel C5(13024): 본체 130 × 56 × 22.5mm, G1/4 22개(공식 STEP 포트 위치). 원점 = 바닥 중앙, 상면 +y
   // 포트 그룹(제조사 매뉴얼 6쪽): g1 = 뒤쪽 줄 x -0.52 + 왼쪽 끝면(3개), g2 = 뒤쪽 줄 x -0.26 ~ 0.52 + 오른쪽 끝면(9개), g3 = 앞쪽 줄 전체(10개)
@@ -2836,6 +2841,12 @@
         const a = ext(A),
           e = ext(Bq),
           ln = k++;
+        // 옆벽 가까운 포트(매니폴드 · 플레이트 끝 등)는 호스가 옆벽을 뚫지 않게 꺾는 지점을 벽 안쪽으로 당김
+        for (const [v, q] of [
+          [a, A],
+          [e, Bq],
+        ])
+          if (Math.abs(v.x) > W / 2 - 0.09) v.x = Math.sign(v.x) * Math.max(W / 2 - 0.09, Math.abs(q.p.x));
         // 이번에 연결하는 포트는 '아직 연결하지 않은 포트' 목록에서 제거(이미 연결된 포트 위 공간은 다른 배관이 써도 됨)
         for (let i = RIS.length - 1; i >= 0; i--) if (RIS[i].distanceTo(a) < 0.01 || RIS[i].distanceTo(e) < 0.01) RIS.splice(i, 1);
         if (U2) {
@@ -3005,7 +3016,7 @@
           pos = DP_X.slice(5 - N),
           cxm = pCards.reduce((s0, c) => s0 + c[0].p.x, 0) / N,
           pzP = Math.max(...pCards.flat().map((q) => q.p.z)),
-          px = Math.min(W / 2 - 0.85, Math.max(-W / 2 + 0.85, cxm - pos.reduce((a0, b0) => a0 + b0, 0) / N));
+          px = Math.min(W / 2 - 0.95, Math.max(-W / 2 + 0.85, cxm - pos.reduce((a0, b0) => a0 + b0, 0) / N));
         DP = distroPlate(F(px, 0.03, pzP + 0.72));
         pCards.forEach((c, i) => {
           const [lo, hi] = c[0].p.y <= c[1].p.y ? c : [c[1], c[0]],
@@ -3063,7 +3074,7 @@
         route(tB, res.b);
       } else if (wGpu && gPorts.flat().filter(Boolean).length) {
         gPorts.flat().filter(Boolean).forEach(fitting);
-        const { A, Bq } = gpuManifold(gPorts, cardX, 0.14, 0.16);
+        const { A, Bq } = gpuManifold(gPorts, cardX, 0.14, 0.16, W / 2);
         route(radR, A);
         route(Bq, res.side(Math.max(0.4, res.top - 0.25)));
       } else route(radR, res.b);
