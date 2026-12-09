@@ -3002,7 +3002,8 @@
       if (gBox) OBS.push(gBox);
       OBS.push(
         { x0: W / 2 - 1.1, x1: W / 2, z0: RZ, z1: RZ + 2.5 },
-        { x0: -W / 2, x1: W / 2, z0: radZ - 0.2, z1: fzw + 0.25 },
+        // 팬 벽 + 라디에이터(폭 3.5): 양옆 통로(라디에이터 끝 ~ 옆벽)로만 앞뒤를 오감
+        { x0: -1.8, x1: 1.8, z0: radZ - 0.2, z1: fzw + 0.25 },
       );
     }
     // 세운 GPU 카드가 차지하는 영역(호스 경로 계산용, 2U 제외)
@@ -3022,7 +3023,8 @@
     const SLOTS = !U2 && real && real.parts && cfg.size === 'd4' ? [{ x: -1.975, y: 0.65 }, { x: 1.975, y: 0.65 }] : [];
     if (w !== 'none') {
       const res = U2
-          ? reservoir(W / 2 - 0.62, 0.02, RZ + 2.9, 0.3, 'in')
+          ? // 2U: 팬 벽 앞 빈 바닥(팬 벽과 전면 베이 사이). 포트 면은 오른쪽(+x) 팬 벽 옆 통로를 향함
+            reservoir(-0.2, 0.02, fzw + 0.95, 0.3, 'in')
           : U === 4
             ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6), 'back')
             : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6), 'back'),
@@ -3054,8 +3056,8 @@
                   Math.max(z0, z1) > o.z0 - r &&
                   Math.min(z0, z1) < o.z1 + r,
               ) ||
-              // 다른 배관이 세로로 올라오는 자리(PINS)를 가로지르지 않음
-              PINS.some(
+              // 다른 배관이 세로로 올라오는 자리(PINS, 아직 잇지 않은 포트 RIS)를 가로지르지 않음
+              [...PINS, ...RIS].some(
                 (p) =>
                   Math.hypot(p.x - a.x, p.z - a.z) > 0.01 &&
                   Math.hypot(p.x - e.x, p.z - e.z) > 0.01 &&
@@ -3076,6 +3078,45 @@
               [e.x + dd, e.z],
             ]);
           }
+          const LANE = new Set();
+          // 팬 벽 양옆 통로를 지나 팬 벽 바로 뒤(또는 앞) 차선에서 꺾는 경로(팬 벽 앞 리저버 ↔ 보드 쪽 부품)
+          if ((a.z - fzw) * (e.z - fzw) < 0)
+            // ES 2U 섀시 팬 브래킷 측정: 오른쪽 x 1.8 ~ 2.05 만 전 높이 개방(왼쪽은 브래킷이 막음). 튜브 2줄이 나란히 지날 수 있는 간격
+            // 리저버 OUT(앞쪽 포트)은 바깥 통로, 복귀(IN)는 안쪽 통로: 앞쪽 가로 구간끼리 교차하지 않음
+            for (const xc of [Math.max(a.z, e.z) > res.a.p.z - 0.1 ? 1.975 : 1.865])
+              // 팬 벽 앞쪽 꺾는 차선은 브래킷 앞 플랜지(섀시 실측 z 0.8 ~ 1.0, 높이 0.78까지)를 벗어난 뒤
+              for (const zk of [0, 1, 2, 3, 4, 5, 6].flatMap((i) => [radZ - 0.36 - i * 0.12, fzw + 0.7 + i * 0.1])) {
+                const back = a.z < fzw;
+                if (back === zk < fzw) {
+                  LANE.add([
+                    [a.x, zk],
+                    [xc, zk],
+                    [xc, e.z],
+                  ]);
+                  // 출발 포트가 다른 포트와 나란히 붙어 있으면 옆으로 한 칸 비켜 나감
+                  for (const dx of [0.3, -0.3])
+                    LANE.add([
+                      [a.x + dx, a.z],
+                      [a.x + dx, zk],
+                      [xc, zk],
+                      [xc, e.z],
+                    ]);
+                } else {
+                  LANE.add([
+                    [xc, a.z],
+                    [xc, zk],
+                    [e.x, zk],
+                  ]);
+                  for (const dx of [0.3, -0.3])
+                    LANE.add([
+                      [xc, a.z],
+                      [xc, zk],
+                      [e.x + dx, zk],
+                      [e.x + dx, e.z],
+                    ]);
+                }
+              }
+          LANE.forEach((c) => C.push(c));
           OBS.forEach((o) => {
             for (const xc of [o.x1 + 0.16 + ln * 0.05, o.x0 - 0.16 - ln * 0.05])
               C.push([
@@ -3113,7 +3154,8 @@
             Y = Y1;
           found: for (const c of okC)
             for (const y of lv)
-              if (!DRAWN.some((q) => polyNear(path(y, c), q, 0.105))) {
+              // 팬 벽 통로 윗부분은 브래킷 윗면(y 0.78)이 막으므로 통로 경로는 아래 두 단만
+              if (!(LANE.has(c) && y > 0.75) && !DRAWN.some((q) => polyNear(path(y, c), q, 0.105))) {
                 best = c;
                 Y = y;
                 break found;
@@ -3246,14 +3288,8 @@
         novaR(prev, radL);
         DP.plug();
       } else {
-      if (wCpu) {
-        cpuPorts.forEach((cp) => {
-          route(prev, cp[0]);
-          prev = cp[1];
-        });
-      }
-      novaR(prev, radL);
-      if (wGpu && U2 && gPorts.flat().filter(Boolean).length) {
+      const g2 = wGpu && U2 && gPorts.flat().filter(Boolean).length;
+      if (g2) {
         // 눕힌 카드는 블록끼리 직렬 연결
         // 층층이 쌓인 카드 블록은 끝단의 세로 브릿지 하나로 병렬 연결 (튜브 교차 없음)
         const ps = gPorts.flat().filter(Boolean);
@@ -3273,9 +3309,19 @@
           tA = { p: V(bx + 0.07, py, zA), d: sx },
           tB = { p: V(bx + 0.07, py, zB), d: sx };
         PINS.push(ext(tA), ext(tB));
-        route(radR, tA);
-        route(tB, res.b);
-      } else if (wGpu && gPorts.flat().filter(Boolean).length) {
+        // 2U: 리저버(팬 벽 앞) → 눕힌 GPU → CPU → 라디에이터 → 리저버. 라디에이터 오른쪽 출구가 팬 벽 통로 바로 옆이라 복귀 배관이 짧고 다른 배관을 넘지 않음
+        route(prev, tA);
+        prev = tB;
+      }
+      if (wCpu) {
+        cpuPorts.forEach((cp) => {
+          route(prev, cp[0]);
+          prev = cp[1];
+        });
+      }
+      novaR(prev, radL);
+      if (g2) route(radR, res.b);
+      else if (wGpu && gPorts.flat().filter(Boolean).length) {
         gPorts.flat().filter(Boolean).forEach(fitting);
         const { A, Bq } = gpuManifold(gPorts, cardX, 0.14, 0.16, W / 2);
         route(radR, A);
