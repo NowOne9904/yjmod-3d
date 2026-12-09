@@ -1326,6 +1326,9 @@
       zm: 9.7, fy: -65.7, bx: -129.2, px: 116.0, pz: 19.08, ports: [[-35.48], [-1.47]], // 모델 Empty 포트 A · B 중심
     },
   };
+  // 실물 워터블록 모델의 실제 윗면 높이(월드 y): 배관이 카드 위를 지날 높이 계산에 사용
+  let GPU_TOP = 0;
+  const geoTop = (m, Q) => Math.max(...Object.values(m).map((g) => (g.boundingBox || (g.computeBoundingBox(), g.boundingBox)).max.y)) + new THREE.Vector3().setFromMatrixPosition(Q).y;
   function gpu(P, o) {
     const { len, h, th, water, style } = o,
       pcbX = -th / 2 + 0.03,
@@ -1342,6 +1345,7 @@
         // 기판 · PCIe 접점 · 부품은 제조사 모델 파일에 포함된 것을 그대로 사용(별도 판 없음)
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black, pcb: M.pcb, gold: M.gold };
       for (const [n, g] of Object.entries(eg.m)) add(g, mat[n] || M.pt, Q);
+      GPU_TOP = Math.max(GPU_TOP, geoTop(eg.m, Q));
       const fw = wd(P, 0, 0, 1);
       return k.ports.map(([y]) => ({ p: wp(Q, k.pz / 100, y / 100, k.px / 100), d: fw }));
     }
@@ -1353,6 +1357,7 @@
         real = !!lastBuild[1].final,
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black };
       for (const [k, g] of Object.entries(es.m)) add(g, mat[k] || M.pt, Q);
+      GPU_TOP = Math.max(GPU_TOP, geoTop(es.m, Q));
       const fw = wd(P, 0, 0, 1);
       return [
         { p: wp(Q, 0.1185, -0.125, 0.826), d: fw }, // [0] 아래 포트 = 입수(IN)
@@ -2468,6 +2473,7 @@
   // ── 랙마운트 조립형: 산업용 4U/6U 섀시 + 일반 SSI-EEB 보드 (RAM · GPU 슬롯이 한 보드에) ──
   function buildRackDIY(cfg, w) {
     LOOP = cfg.loop || 'custom';
+    GPU_TOP = 0;
     const W = S.w / 100,
       H = S.h / 100,
       D = S.d / 100,
@@ -2611,7 +2617,8 @@
     let radL, radR;
     if (w !== 'none')
       rows.forEach((y) => {
-        const rp = radiator(F(0, y, radZ), U2 ? 3.5 : W - 0.3, fs, 0.3);
+        // ES 4U 섀시: 팬 벽 양옆의 호스 · 케이블 통로(폭 27mm)를 막지 않게 라디에이터 폭을 팬 개구부 안으로
+        const rp = radiator(F(0, y, radZ), U2 ? 3.5 : real && real.parts && cfg.size === 'd4' ? 3.6 : W - 0.3, fs, 0.3);
         radL = rp.L;
         radR = rp.R;
       });
@@ -2759,7 +2766,7 @@
     // 세운 GPU 카드가 차지하는 영역(호스 경로 계산용, 2U 제외)
     const GB =
       !U2 && cardX.length
-        ? { x0: Math.min(...cardX) - 0.3, x1: Math.max(...cardX) + 0.3, z0: -D / 2 - 0.1, z1: gz + len / 2 + 0.1, y: 0.15 + gh + 0.12 }
+        ? { x0: Math.min(...cardX) - 0.3, x1: Math.max(...cardX) + 0.3, z0: -D / 2 - 0.1, z1: gz + len / 2 + 0.1, y: Math.max(0.15 + gh, GPU_TOP) + 0.12 }
         : null;
     // 팬 벽(라디에이터 + ES 4U 섀시의 팬 브래킷 윗면, 섀시 모델에서 측정한 높이 y 1.571) 위를 넘는 호스는 그보다 높게
     const FW = !U2
@@ -2769,6 +2776,8 @@
           y: Math.max(rows[rows.length - 1] + fs / 2, real && real.parts && cfg.size === 'd4' ? 1.571 : 0) + 0.1,
         }
       : null;
+    // ES 4U 섀시 팬 벽 양옆 세로 통로(섀시 모델 측정: x ±1.84 ~ ±2.11, y 0.25 ~ 1.05): 팬 벽 앞뒤를 오가는 호스는 이 통로로
+    const SLOTS = !U2 && real && real.parts && cfg.size === 'd4' ? [{ x: -1.975, y: 0.65 }, { x: 1.975, y: 0.65 }] : [];
     if (w !== 'none') {
       const res = U2
           ? reservoir(W / 2 - 0.5, 0.02, -D / 2 + 2.95, 0.3)
@@ -2784,6 +2793,8 @@
         const a = ext(A),
           e = ext(Bq),
           ln = k++;
+        // 이번에 연결하는 포트는 '아직 연결하지 않은 포트' 목록에서 제거(이미 연결된 포트 위 공간은 다른 배관이 써도 됨)
+        for (let i = RIS.length - 1; i >= 0; i--) if (RIS[i].distanceTo(a) < 0.01 || RIS[i].distanceTo(e) < 0.01) RIS.splice(i, 1);
         if (U2) {
           const Y1 = [0.58, 0.69, 0.8][ln % 3], // 2U 배관 높이 3단(튜브 외경 10mm 기준 간격): 이미 그린 배관과 겹치지 않는 높이를 고름
             r = 0.06,
@@ -2861,6 +2872,54 @@
               }
           DRAWN.push(path(Y, best));
           pipe(A, [[a.x, Y, a.z], ...best.map((t) => [t[0], Y, t[1]]), [e.x, Y, e.z]], Bq, 0.05); // 2U: 높이 제한으로 외경 10mm 튜브
+        } else if (FW && SLOTS.length && Math.max(a.z, e.z) > FW.z0 && Math.min(a.z, e.z) < FW.z1) {
+          // 팬 벽을 오가는 배관: 가까운 쪽 세로 통로로 내려가 팬 벽을 지나고 다시 올라감
+          const si = SLOTS.reduce((b0, q, i) => (Math.abs(q.x - (a.x + e.x) / 2) < Math.abs(SLOTS[b0].x - (a.x + e.x) / 2) ? i : b0), 0),
+            { x: sx, y: ys } = SLOTS.splice(si, 1)[0],
+            back = a.z < FW.z0,
+            // 통로 벽(섀시 측정 z 0.7 ~ 1.0)을 완전히 빠져나온 뒤 꺾음
+            zn = back ? FW.z0 - 0.15 : FW.z1 + 0.27,
+            zfar = back ? FW.z1 + 0.27 : FW.z0 - 0.15,
+            L = [0, 1, 2, 3].map((i) => Y0 - 0.03 - i * 0.18),
+            mk = (Y1, Y2, f1, f2) => [
+              A.p,
+              a,
+              V(a.x, Y1, a.z),
+              f1 ? V(sx, Y1, a.z) : V(a.x, Y1, zn),
+              V(sx, Y1, zn),
+              V(sx, ys, zn),
+              V(sx, ys, zfar),
+              V(sx, Y2, zfar),
+              f2 ? V(e.x, Y2, zfar) : V(sx, Y2, e.z),
+              V(e.x, Y2, e.z),
+              e,
+              Bq.p,
+            ],
+            overGpu = (q) => {
+              for (let i = 2; i < q.length - 3; i++) {
+                const m = q[i],
+                  n = q[i + 1];
+                if (GB && Math.max(m.y, n.y) < GB.y && Math.max(m.x, n.x) > GB.x0 && Math.min(m.x, n.x) < GB.x1 && Math.max(m.z, n.z) > GB.z0 && Math.min(m.z, n.z) < GB.z1) return true;
+              }
+              return false;
+            },
+            C = [];
+          // 포트가 낮으면(GPU 포트 등) 통로 높이 그대로 수평 이동하는 경로를 먼저, 높은 포트는 마지막 대안으로 시도
+          (a.y < 1 ? [ys, ...L] : [...L, ys]).forEach((Y1) => (e.y < 1 ? [ys, ...L] : [...L, ys]).forEach((Y2) => [true, false].forEach((f1) => [true, false].forEach((f2) => C.push(mk(Y1, Y2, f1, f2))))));
+          // 포트에서 나온 뒤 첫 수평 구간이 자기 부품(펌프 · 블록) 위로 되돌아가는 경로는 제외
+          const legOk = (q, i, s0, d) => {
+              for (let k = i; k >= 0 && k < q.length - 1; k += s0) {
+                const v = q[k + s0].clone().sub(q[k]);
+                v.y = 0;
+                if (v.length() > 0.01) return v.normalize().dot(d) > -0.3;
+              }
+              return true;
+            },
+            fine = (c) => !overGpu(c) && legOk(c, 2, 1, A.d) && legOk(c, c.length - 3, -1, Bq.d);
+          const ris = RIS.filter((r) => r.distanceTo(a) > 0.01 && r.distanceTo(e) > 0.01).map((r) => [r, V(r.x, Y0 - 0.38, r.z)]),
+            q = C.find((c) => fine(c) && ![...DRAWN, ...ris].some((d) => polyNear(c, d, 0.17))) || C.find(fine) || C[0];
+          DRAWN.push(q);
+          pipe(A, q.slice(2, -2).map((v) => v.toArray()), Bq);
         } else {
           // 높이 4단 × 꺾는 모양(x 먼저 / z 먼저 / 중간에서 z·x로 한 번 더 꺾기) 후보 중 이미 그린 배관과 0.17 이상 떨어지는 첫 경로 사용
           const zm = (a.z + e.z) / 2,
