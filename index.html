@@ -338,6 +338,10 @@
     gpu5090: { url: 'models/alphacool-es-rtx5090-10292-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     gpu4090: { url: 'models/alphacool-es-rtx4090-13395-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     gpuPro6000: { url: 'models/alphacool-es-rtxpro6000-ws-5100182-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    // RTX PRO 6000 Blackwell 서버 에디션용 ES 1슬롯 블록(19450, 기판 · 브래킷 · 후면 CEM5 전원 홀더 포함)
+    gpuPro6000se: { url: 'models/alphacool-es-rtxpro6000-server-19450-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    // res1u: Alphacool ES Reservoir 1U DDC(15377), 100.2 × 67.9 × 40mm, DDC 펌프탑 일체. 원점 = 하판 바닥 중앙(raw). 모델 +X = OUT · IN rear 면
+    res1u: { url: 'models/alphacool-es-reservoir-1u-ddc-15377.glb', raw: true },
     // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
     esJet: { url: 'models/alphacool-es-jet-1u-10229.glb', raw: true },
     // distroC5: Alphacool ES Distro Plate Parallel C5(13024). cover = 블랙 아세탈 본체, metal = 니켈 베이스 · 나사, dark = 측면 플러그. 원점 = 바닥 중앙
@@ -1379,6 +1383,8 @@
       ],
       zm: 9.7, fy: -65.7, bx: -129.2, px: 116.0, pz: 19.08, ports: [[-35.48], [-1.47]], // 모델 Empty 포트 A · B 중심
     },
+    // RTX PRO 6000 서버 에디션(19450, 1슬롯 · 카드 끝 +X 터미널 G1/4 ×2): 포트 중심 = 터미널 포트 씰 중심
+    pro6000se: { part: 'gpuPro6000se', zm: 2.4, fy: -52.6, bx: -107.4, px: 109.65, pz: 8.85, ports: [[-17.85], [3.15]] },
   };
   // 실물 워터블록 모델의 실제 윗면 높이(월드 y): 배관이 카드 위를 지날 높이 계산에 사용
   let GPU_TOP = 0;
@@ -1599,7 +1605,7 @@
       hdd(F(0, 0, -0.03, 0, 0, 0, P));
     } else B(0.8, 0.16, 0.01, M.ledOff, 0, 0, 0.018, P);
   }
-  function reservoir(x, y0, z, rh) {
+  function reservoir(x, y0, z, rh, face) {
     if (LOOP === 'aio') {
       // 일체형: 리저버 대신 펌프 유닛(호스가 반드시 여기서 시작 · 끝나도록)
       const top = y0 + 0.28,
@@ -1613,6 +1619,25 @@
         a: { p: V(x - 0.09, top, z), d: up },
         b: { p: V(x + 0.09, top, z), d: up },
         side: (y) => ({ p: V(x, Math.min(Math.max(y, y0 + 0.08), top - 0.08), z - 0.18), d: V(0, 0, -1) }),
+      };
+    }
+    // 커스텀 수냉 · 2U(높이 여유 없음): 실물 Alphacool ES Reservoir 1U DDC(15377). 긴 변을 섀시 깊이 방향으로, OUT · IN rear 면(+X)이 앞(+z)을 보게 눕힘.
+    // 코드 좌표는 실물의 좌우 반전이므로 m 형상 사용. a = OUT, b = IN rear(OUT 옆), side = 섀시 안쪽을 보는 측면 IN
+    const r1 = rh < 0.9 ? partGeo('res1u') : null;
+    if (r1) {
+      // face 'in': 긴 변을 좌우로, OUT · IN 면이 섀시 안쪽(중앙)을 보게. 기본: 긴 변을 깊이 방향으로, 앞(+z)을 보게
+      const P = F(x, y0, z, 0, face === 'in' ? (x > 0 ? 0 : Math.PI) : Math.PI / 2, 0),
+        real = !!(lastBuild && lastBuild[1].final);
+      for (const g of Object.values(r1.m)) add(g, real ? M.novaReal : M.pt, P);
+      // 포트(모델 mm: X, Y, Z와 축 방향) → m 형상 로컬(-X, Z, -Y)/100
+      const pt = (bx, by, bz, dx, dy, dz) => ({ p: wp(P, -bx / 100, bz / 100, -by / 100), d: wd(P, -dx, dz, -dy) }),
+        sA = pt(-31.43, -30.14, 20.0, 0, -1, 0),
+        sB = pt(-31.43, 30.14, 20.0, 0, 1, 0);
+      return {
+        top: y0 + 0.4,
+        a: pt(49.24, 12.5, 13.5, 1, 0, 0),
+        b: pt(49.24, -12.5, 13.5, 1, 0, 0),
+        side: () => (Math.abs(sA.d.x) > 0.5 ? (sA.d.x * x < 0 ? sA : sB) : sA.d.z > 0 ? sA : sB),
       };
     }
     // 커스텀 수냉 · 높이 여유가 있을 때(145mm): 실물 Alphacool DDCzero 플랫 리저버. 측면 포트가 섀시 안쪽을 보도록 좌우 반전 선택
@@ -2049,14 +2074,20 @@
           const [n0, n1] = novaPorts(W, H, D),
             e0 = ext(n0),
             e1 = ext(n1),
+            // 공급: 매니폴드 출구 높이 그대로 카드 끝 앞을 가로질러 왼쪽 벽 → 벽에서 올라가 위 커플러.
+            // 복귀: 아래 커플러 → 벽을 따라 앞으로 → 공급 세로 구간보다 뒤(zr)에서 카드 위를 가로질러 → 리저버
             zf = Math.max(b1.z, A.p.z) + 0.33,
-            yR = Math.min(b1.y, n1.p.y);
+            yR = n1.p.y,
+            // 공급이 복귀보다 낮게 출발하면(벽에서 세로로 올라감) 복귀는 그 세로 구간 뒤에서 가로지름
+            zr = b1.y < yR + 0.17 ? zf - 0.3 : ie.z,
+            // 리저버 앞 입수 배관(라디에이터 → 매니폴드)을 넘지 않도록 리저버 포트 높이까지 먼저 내려온 뒤 들어감
+            xd = ie.x - 0.35;
           [n0, n1].forEach(fitting);
           pipe(
             Bq,
             [
               [b1.x, b1.y, zf],
-              [b1.x, n0.p.y, zf],
+              [e0.x, b1.y, zf],
               [e0.x, n0.p.y, zf],
             ],
             n0,
@@ -2065,8 +2096,11 @@
             n1,
             [
               [e1.x, yR, e1.z],
-              [e1.x, yR, ie.z],
-              [ie.x, yR, ie.z],
+              [e1.x, yR, zr],
+              [xd, yR, zr],
+              [xd, ie.y, zr],
+              [xd, ie.y, ie.z],
+              [ie.x, ie.y, ie.z],
             ],
             inq,
           );
@@ -2985,7 +3019,7 @@
     const SLOTS = !U2 && real && real.parts && cfg.size === 'd4' ? [{ x: -1.975, y: 0.65 }, { x: 1.975, y: 0.65 }] : [];
     if (w !== 'none') {
       const res = U2
-          ? reservoir(W / 2 - 0.5, 0.02, RZ + 2.95, 0.3)
+          ? reservoir(W / 2 - 0.62, 0.02, RZ + 2.9, 0.3, 'in')
           : U === 4
             ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6))
             : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6)),
