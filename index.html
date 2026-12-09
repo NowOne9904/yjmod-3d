@@ -333,6 +333,22 @@
     esJet: { url: 'models/alphacool-es-jet-1u-10229.glb', raw: true },
     // distroC5: Alphacool ES Distro Plate Parallel C5(13024). cover = 블랙 아세탈 본체, metal = 니켈 베이스 · 나사, dark = 측면 플러그. 원점 = 바닥 중앙
     distroC5: { url: 'models/alphacool-es-distro-plate-parallel-c5-13024.glb', raw: true },
+    // 아래 서버 부품은 내보낼 때 코드 좌표로 맞춰 둠(raw). 메쉬 이름 = 재질 역할
+    // esJet2u: Alphacool ES Jet LGA4677 2U(13090). 원점 = CPU 접촉면 중심, G1/4 포트 2개 위쪽(+y), 26.5mm 간격
+    esJet2u: { url: 'models/alphacool-es-jet-lga4677-2u-13090.glb', raw: true },
+    // rdimm: Supermicro MEM-DR564MC-ER56(Samsung 64GB DDR5-5600 RDIMM). dimm() 로컬: x = 두께, y = 높이(단자 아래 끝 +5mm), z = 길이
+    rdimm: { url: 'models/supermicro-ddr5-rdimm-64gb.glb', raw: true },
+    // nic100: NVIDIA ConnectX-7 MCX713106AS-CEAT(듀얼 100GbE, 풀하이트 브래킷). nic() 로컬과 같음(부품면 +x, PCIe -y, 브래킷 -z)
+    nic100: { url: 'models/nvidia-connectx7-mcx713106as.glb', raw: true },
+    // psuSm: Supermicro PWS-2K08A-1R 2000W 1U. psu() 로컬: 가운데 원점, AC 인렛 · 손잡이 면 -z
+    psuSm: { url: 'models/supermicro-pws-2k08a-1r.glb', raw: true },
+    // ssdU2: Samsung PM1743 U.2(15mm). bay() 캐리어 안: 두께 x, 폭 y, 길이 z -0.02 ~ -1.02(U.2 단자 -z)
+    ssdU2: { url: 'models/samsung-pm1743-u2.glb', raw: true },
+    // hddX18: Seagate Exos X18 16TB(ST16000NM000J). hdd() 로컬: 폭 x, 높이 y(-0.14 ~ 0.12), 길이 z 0 ~ -1.47(SATA -z)
+    hddX18: { url: 'models/seagate-exos-x18-16tb.glb', raw: true },
+  };
+  const addPart = (g, mats, Q) => {
+    for (const [n, gg] of Object.entries(g.n)) add(gg, mats[n] || M.pt, Q);
   };
   // 실물 모델 로딩 대기: 지금 구성에 필요한 모델이 아직 내려받는 중이면 기존(임시) 형상을 보여 주지 않고
   // 다 불러온 뒤 한 번에 표시(최대 8초, 실패 · 지연 시 그대로 표시). 나머지 모델은 첫 화면 뒤 미리 받아 둠
@@ -1239,7 +1255,10 @@
     B(0.9, 0.008, 0.04, M.latch, 0, 1.64, 0, P);
     fan(F(0, 1.02, 0.39, 0, 0, 0, P), 1.2);
   }
-  function nic(P, kind) {
+  function nic(P, kind, tall = true) {
+    // 100GbE: 실물 ConnectX-7(풀하이트 브래킷)이라 높이가 되는 섀시에서만
+    const ng = kind === '100g' && tall && partGeo('nic100');
+    if (ng) return addPart(ng, { pcb: M.pcb, gold: M.gold, chip: M.chip, metal: M.steel, white: M.white, led: M.led }, P);
     // 로우프로파일 NIC 168 × 68.9mm (로컬 축은 gpu와 동일)
     const len = 1.68,
       h = 0.69;
@@ -1263,6 +1282,18 @@
   // ES Jet 1U 소켓 호환: Xeon 6 6700P(LGA4710) · Xeon W-3500(LGA4677) · EPYC 9005(SP5). 6900P(LGA7529) · TR PRO(sTR5)는 미지원 → 기존 형상
   const ES_JET_CPU = new Set(['x6767p', 'w3595', 'e9965', 'e9755', 'e9655', 'e9555', 'e9355']);
   function cpuWater(P, o = {}) {
+    // LGA4677(Xeon W-3500): 전용 ES Jet LGA4677 2U(13090), 상향 포트
+    const j2 = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && lastBuild[1].cpu === 'w3595' ? partGeo('esJet2u') : null;
+    if (j2) {
+      const real = !!lastBuild[1].final,
+        Q = F(0, 0.046, 0, 0, o.ry || 0, 0, P),
+        up = wd(Q, 0, 1, 0);
+      addPart(j2, { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: real ? M.black : M.ptL }, Q);
+      return [
+        { p: wp(Q, 0, 0.235, 0), d: up },
+        { p: wp(Q, 0, 0.235, -0.265), d: up },
+      ];
+    }
     const jg = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && ES_JET_CPU.has(lastBuild[1].cpu) ? partGeo('esJet') : null;
     if (jg) {
       const real = !!lastBuild[1].final,
@@ -1301,6 +1332,8 @@
     B(0.075, 0.09, 0.035, M.latch, 0, 0.05, -0.72, P);
   }
   function dimm(P, spread) {
+    const rg = !spread && partGeo('rdimm');
+    if (rg) return addPart(rg, { pcb: M.pcb, gold: M.gold, chip: M.chip, metal: M.steel, white: M.white }, P);
     B(0.012, 0.31, 1.33, M.dimm, 0, 0.205, 0, P);
     B(0.014, 0.012, 1.2, M.gold, 0, 0.055, 0, P);
     B(0.014, 0.06, 0.25, M.white, 0, 0.3, 0.35, P);
@@ -1445,7 +1478,10 @@
     }
     return null;
   }
-  function psu(P, w, h, len) {
+  function psu(P, w, h, len, crps) {
+    // 서버 베어본의 1U 리던던트 전원: 실물 Supermicro PWS-2K08A-1R
+    const pg = crps && partGeo('psuSm');
+    if (pg) return addPart(pg, { steel: M.steel, metal: M.alu, dark: M.black, gold: M.gold, pcb: M.pcb, white: M.white, latch: M.latch, led: M.led }, P);
     // 후면 -z
     B(w, h, len, M.steel, 0, 0, 0, P);
     B(w * 0.98, h * 0.98, 0.01, M.black, 0, 0, -len / 2 - 0.005, P);
@@ -1468,13 +1504,20 @@
       B(0.028, 0.028, 0.012, M.ledOff, w * 0.2, -h * 0.44, 0.022, P);
       B(0.012, h * 0.9, 1.02, M.steel, -w * 0.43, 0, -0.51, P);
       B(0.012, h * 0.9, 1.02, M.steel, w * 0.43, 0, -0.51, P); // 캐리어 레일
-      B(w * 0.74, h * 0.86, 1.0, M.alu, 0, 0, -0.52, P);
-      B(w * 0.745, h * 0.5, 0.5, M.white, 0, h * 0.05, -0.4, P); // U.2 SSD 바디 · 라벨
-      B(w * 0.6, h * 0.2, 0.03, M.black, 0, -h * 0.2, -1.035, P);
-      for (let i = 0; i < 6; i++) B(0.008, h * 0.1, 0.01, M.gold, -w * 0.22 + i * w * 0.09, -h * 0.2, -1.05, P);
+      const sg = partGeo('ssdU2');
+      if (sg) addPart(sg, { dark: M.black, metal: M.alu, gold: M.gold, white: M.white, chip: M.chip }, P); // 실물 U.2 SSD(Samsung PM1743)
+      else {
+        B(w * 0.74, h * 0.86, 1.0, M.alu, 0, 0, -0.52, P);
+        B(w * 0.745, h * 0.5, 0.5, M.white, 0, h * 0.05, -0.4, P); // U.2 SSD 바디 · 라벨
+        B(w * 0.6, h * 0.2, 0.03, M.black, 0, -h * 0.2, -1.035, P);
+        for (let i = 0; i < 6; i++) B(0.008, h * 0.1, 0.01, M.gold, -w * 0.22 + i * w * 0.09, -h * 0.2, -1.05, P);
+      }
     } else B(w * 0.6, h * 0.7, 0.01, M.ledOff, 0, 0, 0.018, P);
   }
   function hdd(P) {
+    // 16TB SATA를 고른 경우: 실물 Seagate Exos X18 16TB(24TB SAS는 모델이 없어 기존 형상)
+    const hg = lastBuild && lastBuild[1].hddM === 'h16' && partGeo('hddX18');
+    if (hg) return addPart(hg, { dark: M.black, alu: M.alu, metal: M.steel, gold: M.gold, pcb: M.pcb, white: M.white }, P);
     // 3.5" HDD 147 × 101.6 × 26.1mm, 정면 +z
     B(1.0, 0.17, 1.47, M.alu, 0, -0.035, -0.735, P);
     B(0.96, 0.07, 1.43, M.steel, 0, 0.085, -0.735, P); // 다이캐스트 바디 + 상판
@@ -1739,7 +1782,7 @@
           ),
         );
       CAT = 'board';
-      for (let i = 0; i < 2; i++) psu(F(0, 0.23 + i * 0.41, -D / 2 + 0.95), 0.735, 0.39, 1.85);
+      for (let i = 0; i < 2; i++) psu(F(0, 0.23 + i * 0.41, -D / 2 + 0.95), 0.735, 0.39, 1.85, true);
     } else {
       const slots = [3, 4, 2, 5, 1, 6, 0, 7].slice(0, cfg.count).sort((m, n) => m - n); // 가운데부터 바깥으로 채움 → 수량을 늘려도 기존 카드 위치 유지
       slots.forEach((sl) => {
@@ -1750,7 +1793,7 @@
       });
       B(W - 0.1, 0.04, 0.1, M.steel, 0, 0.14 + gh + 0.08, gz + len / 2 - 0.15);
       CAT = 'board';
-      for (let i = 0; i < 4; i++) psu(F(W / 2 - 0.06 - 0.74 * i - 0.37, H - 0.24, -D / 2 + 0.95), 0.735, 0.39, 1.85);
+      for (let i = 0; i < 4; i++) psu(F(W / 2 - 0.06 - 0.74 * i - 0.37, H - 0.24, -D / 2 + 0.95), 0.735, 0.39, 1.85, true);
       const iy = H - 0.24,
         iz = -D / 2 - 0.007;
       B(1.2, 0.34, 0.012, M.steel, -W / 2 + 0.75, iy, iz);
@@ -1768,7 +1811,7 @@
     for (let i = 0; i < nN; i++) {
       const x = (i ? 1 : -1) * (W / 2 - 0.2);
       B(0.075, 0.06, 0.9, M.black, x, 0.11, -D / 2 + 0.56);
-      nic(F(x, 0.14 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net);
+      nic(F(x, 0.14 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net, U !== 2);
     }
     // 수냉 루프: 리저버 → CPU(직렬) → 라디에이터 → GPU 매니폴드 → 리저버
     CAT = 'cool';
@@ -2703,7 +2746,7 @@
       } // 로우프로파일 카드 영역(높이 · 길이 전체) → 배관 금지 구역
       CAT = 'net';
       for (let n = 0; n < (cfg.netCards || 0) && cfg.count + n < 7; n++)
-        nic(F(slotX(cfg.count + n) - 0.05, 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net);
+        nic(F(slotX(cfg.count + n) - 0.05, 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net, !U2);
     } else if (U2) {
       // 2U: 90° 라이저(리어 패널 3 × PCIe 90°)로 GPU를 눕혀 층층이 장착
       const gh2 = 1.11,
@@ -2750,7 +2793,7 @@
         [6, 5, 4, 3, 2]
           .filter((i) => !occ.has(i))
           .slice(0, cfg.netCards)
-          .forEach((i) => nic(F(slotX(i) + (ALN ? -0.05 : 0.05), 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net));
+          .forEach((i) => nic(F(slotX(i) + (ALN ? -0.05 : 0.05), 0.15 + 0.345, -D / 2 + 0.06 + 0.84), cfg.net, !U2));
       }
     }
     // 수냉 루프
