@@ -342,6 +342,10 @@
     nic100: { url: 'models/nvidia-connectx7-mcx713106as.glb', raw: true },
     // psuSm: Supermicro PWS-2K08A-1R 2000W 1U. psu() 로컬: 가운데 원점, AC 인렛 · 손잡이 면 -z
     psuSm: { url: 'models/supermicro-pws-2k08a-1r.glb', raw: true },
+    // 메인보드(소켓 · DIMM · PCIe 슬롯 · CPU 전원부는 빼고 기판 · 후면 I/O · 주변 부품만). 로컬: 기판 중앙 원점, 상면 y = 0, 후면 I/O -z
+    // mz33: GIGABYTE MZ33-AR1(SP5 싱글, 305 × 330mm), x14: Supermicro X14SBI-TF(LGA4710 싱글, 312 × 267mm)
+    mz33: { url: 'models/gigabyte-mz33-ar1.glb', raw: true },
+    x14: { url: 'models/supermicro-x14sbi-tf.glb', raw: true },
     // ssdU2: Samsung PM1743 U.2(15mm). bay() 캐리어 안: 두께 x, 폭 y, 길이 z -0.02 ~ -1.02(U.2 단자 -z)
     ssdU2: { url: 'models/samsung-pm1743-u2.glb', raw: true },
     // hddX18: Seagate Exos X18 16TB(ST16000NM000J). hdd() 로컬: 폭 x, 높이 y(-0.14 ~ 0.12), 길이 z 0 ~ -1.47(SATA -z)
@@ -2678,8 +2682,14 @@
       bxL = bxR - bwid,
       zb0 = -D / 2 + 0.1,
       zb1 = zb0 + bdep;
-    B(bwid, 0.02, bdep, M.pcb, (bxL + bxR) / 2, 0.08, (zb0 + zb1) / 2);
-    {
+    // 실물 보드: EPYC 1소켓은 MZ33-AR1, Xeon 6 6700P(LGA4710) 1소켓은 X14SBI-TF. CPU · 메모리 · GPU 자리는 구성기 배치를 그대로 씀(예시 화면)
+    const rbK = cfg.sockets === 1 && (/^e9/.test(cfg.cpu) ? 'mz33' : cfg.cpu === 'x6767p' ? 'x14' : null),
+      rb = rbK && partGeo(rbK);
+    if (rb) {
+      const hw = rbK === 'mz33' ? [1.524, 1.651] : [1.562, 1.333];
+      addPart(rb, { pcb: M.pcb, gold: M.gold, metal: M.steel, alu: M.alu, white: M.white, led: M.led, chip: M.chip, dark: M.dark }, F(bxR - hw[0], 0.09, zb0 + hw[1]));
+    } else B(bwid, 0.02, bdep, M.pcb, (bxL + bxR) / 2, 0.08, (zb0 + zb1) / 2);
+    if (!rb) {
       const bc = (bxL + bxR) / 2,
         zc = (zb0 + zb1) / 2,
         sxc = (ALN ? bxR - 0.75 : bxL + 1.05) - bc;
