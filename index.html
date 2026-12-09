@@ -568,6 +568,8 @@
             r.need &&
             (lastBuild[0].grp === 'diy'
               ? REAL[lastBuild[1].size]
+              : lastBuild[0].grp === 'bare'
+              ? { u4: 1, u2: 1 }[lastBuild[1].size]
               : lastBuild[0].grp === 'tower' && lastBuild[1].size === 'full')
           )
             window.YJ3D.build(...lastBuild);
@@ -1401,14 +1403,39 @@
       const fw = wd(P, 0, 0, 1);
       return k.ports.map(([y]) => ({ p: wp(Q, k.pz / 100, y / 100, k.px / 100), d: fw }));
     }
-    B(0.016, h * 0.9, len * 0.97, M.pcb, pcbX, -h * 0.03, 0, P);
-    B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
-    B(0.012, h * 0.94, len * 0.97, M.pt, pcbX - 0.018, 0, 0, P);
+    if (!es) {
+      B(0.016, h * 0.9, len * 0.97, M.pcb, pcbX, -h * 0.03, 0, P);
+      B(0.015, 0.075, 0.89, M.gold, pcbX, -h / 2 - 0.005, -len / 2 + 0.42 + 0.445, P);
+      B(0.012, h * 0.94, len * 0.97, M.pt, pcbX - 0.018, 0, 0, P);
+    }
     if (es) {
       const Q = F(pcbX + 0.008, h * 0.42 - 0.637, -len / 2 - 0.01 + 1.185, 0, 0, 0, P),
         real = !!lastBuild[1].final,
         mat = { cover: real ? M.novaReal : M.pt, metal: M.chrome, dark: M.black };
       for (const [k, g] of Object.entries(es.m)) add(g, mat[k] || M.pt, Q);
+      // 기판: 카드 규격 판 대신 블록 몸체(브래킷 쪽 15mm 제외) 범위 안에 맞춰 그림 → 풀커버 블록 밖으로 기판이 튀어나오지 않게
+      if (!es.body) {
+        const bb = new THREE.Box3(),
+          v = new THREE.Vector3();
+        let z0 = Infinity;
+        for (const g of Object.values(es.m)) {
+          if (!g.boundingBox) g.computeBoundingBox();
+          z0 = Math.min(z0, g.boundingBox.min.z);
+        }
+        for (const g of Object.values(es.m)) {
+          const pa = g.attributes.position;
+          for (let i = 0; i < pa.count; i++) {
+            v.fromBufferAttribute(pa, i);
+            if (v.z > z0 + 0.15) bb.expandByPoint(v);
+          }
+        }
+        es.body = bb;
+      }
+      const bb = es.body,
+        by = (bb.min.y + bb.max.y) / 2,
+        bz = (bb.min.z + bb.max.z) / 2;
+      B(0.016, bb.max.y - bb.min.y - 0.02, bb.max.z - bb.min.z - 0.02, M.pcb, bb.min.x - 0.012, by, bz, Q);
+      B(0.015, 0.075, 0.89, M.gold, bb.min.x - 0.012, bb.min.y - 0.03, bb.min.z + 0.42 + 0.445 - 0.15, Q);
       GPU_TOP = Math.max(GPU_TOP, geoTop(es.m, Q));
       const fw = wd(P, 0, 0, 1);
       return [
@@ -1624,6 +1651,53 @@
     };
   }
 
+  // ES 섀시 모델을 베어본 깊이(D)에 맞춘 사본: 후면 패널 안쪽 면 → -D/2, 전면 패널 → +D/2 로 z만 늘림.
+  // 조립형 팬 월 위치의 내부 팬 브래킷(양옆 벽 · 바닥 제외)과 2U 전면 베이 케이지는 베어본의 자체 팬 월 · 배치와 겹치므로 삼각형 단위로 제외
+  function bareShell(r, D, H) {
+    r.bare = r.bare || {};
+    if (r.bare[D]) return r.bare[D];
+    const P0 = r.parts,
+      wb = P0.white.boundingBox || (P0.white.computeBoundingBox(), P0.white.boundingBox),
+      rIn = wb.min.z + 0.015,
+      d2 = r === REAL.d2,
+      fzM = d2 ? 3.654 : 3.69,
+      fzw = d2 ? fzM - 3.3 : fzM - 3.2,
+      k = D / (fzM - rIn),
+      zm = (z) => -D / 2 + (z - rIn) * k,
+      // 제외 구간(베어본 좌표): 팬 브래킷 + 2U는 전면 5.25\" 베이 케이지(깊이 147mm, 베어본 팬 월 자리)
+      cuts = [[zm(fzw - 0.55), zm(fzw + 0.4)], ...(d2 ? [[D / 2 - 1.75, D / 2 - 0.12]] : [])],
+      out = {};
+    for (const [name, g0] of Object.entries(P0)) {
+      const g = g0.index ? g0.toNonIndexed() : g0,
+        at = g.attributes,
+        pa = at.position,
+        keep = [];
+      for (let t = 0; t < pa.count; t += 3) {
+        const cx = (pa.getX(t) + pa.getX(t + 1) + pa.getX(t + 2)) / 3,
+          cy = (pa.getY(t) + pa.getY(t + 1) + pa.getY(t + 2)) / 3,
+          cz = (pa.getZ(t) + pa.getZ(t + 1) + pa.getZ(t + 2)) / 3;
+        const z = zm(cz);
+        if (name !== 'top' && Math.abs(cx) < 2.15 && cy > 0.06 && cuts.some((c) => z > c[0] && z < c[1])) continue;
+        // 상판 아래 가로 보강대: 베어본은 배관이 섀시 윗면 가까이 지나므로 제외(전 · 후면 패널 윗변은 유지)
+        if (name !== 'top' && Math.abs(cx) < 2.1 && cy > H - 0.12 && Math.abs(z) < D / 2 - 0.15) continue;
+        keep.push(t);
+      }
+      const ng = new THREE.BufferGeometry();
+      for (const [an, a] of Object.entries(at)) {
+        const n = a.itemSize,
+          arr = new Float32Array(keep.length * 3 * n);
+        keep.forEach((t, q) => {
+          for (let v = 0; v < 3; v++) for (let c = 0; c < n; c++) arr[(q * 3 + v) * n + c] = a.getComponent(t + v, c);
+        });
+        if (an === 'position') for (let q = 2; q < arr.length; q += 3) arr[q] = -D / 2 + (arr[q] - rIn) * k;
+        ng.setAttribute(an, new THREE.BufferAttribute(arr, n));
+      }
+      ng.computeBoundingSphere();
+      ng.computeBoundingBox();
+      out[name] = ng;
+    }
+    return (r.bare[D] = out);
+  }
   // ── 랙마운트: 19" EIA-310 (본체 폭 438 · 이어 포함 482.6), 깊이 800, 1U = 44.45mm ──
   function buildRack(cfg, w) {
     LOOP = cfg.loop || 'custom';
@@ -1638,40 +1712,57 @@
     bounds = { w: 4.826, h: H, d: D };
     target.set(0, H / 2, 0);
     CAT = 'chassis';
-    B(W, 0.02, D, M.chassis, 0, 0.01, 0);
-    outline(W, 0.02, D, 0, 0.01, 0, M.edgeSoft);
-    for (const s of [-1, 1]) {
-      B(0.03, 0.05, D, M.steel, s * (W / 2 - 0.015), H - 0.025, 0);
-      B(0.03, 0.07, D, M.steel, s * (W / 2 - 0.015), 0.045, 0);
-    }
-    glassBox(t, H, D, -W / 2, H / 2, 0);
-    glassBox(t, H, D, W / 2, H / 2, 0);
-    glassBox(W, t, D, 0, H, 0);
-    glassBox(W, H, t, 0, H / 2, -D / 2);
-    for (const bz of [fz - 1.55, -0.2]) {
-      B(W - 0.04, 0.025, 0.16, M.steel, 0, H - 0.03, bz);
-      for (let i = 0; i < 18; i++) Cs(0.022, 0.03, M.chip, -W / 2 + 0.3 + (i * (W - 0.6)) / 17, H - 0.03, bz);
-    }
-    // 랙 이어 · 손잡이 · 컨트롤
-    for (const s of [-1, 1]) {
-      const ex = s * (W / 2 + 0.11),
-        hh = Math.min(H * 0.62, 1.1),
-        hx = ex + s * 0.045;
-      B(0.22, H, 0.04, M.chassis, ex, H / 2, fz - 0.02);
-      outline(0.22, H, 0.04, ex, H / 2, fz - 0.02, M.edgeSoft);
-      B(0.04, hh, 0.04, M.alu, hx, H / 2, fz + 0.14);
-      Cs(0.02, 0.12, M.alu, hx, H / 2 + hh / 2 - 0.03, fz + 0.08, null, Math.PI / 2, 0, 0);
-      Cs(0.02, 0.12, M.alu, hx, H / 2 - hh / 2 + 0.03, fz + 0.08, null, Math.PI / 2, 0, 0);
-      if (H > 1) {
-        Cs(0.024, 0.02, M.alu, ex, 0.1, fz + 0.005, null, Math.PI / 2, 0, 0);
-        Cs(0.024, 0.02, M.alu, ex, H - 0.1, fz + 0.005, null, Math.PI / 2, 0, 0);
+    // 4U · 2U 베어본도 조립형과 같은 Alphacool ES 섀시 모델 사용(깊이 800mm에 맞춰 앞뒤로 늘리고, 내부 팬 브래킷은 베어본 팬 월과 겹쳐 제외)
+    const esK = { u4: 'd4', u2: 'd2' }[cfg.size],
+      esR = esK ? realChassis(esK) : null,
+      es = esR && esR.parts ? bareShell(esR, D, H) : null;
+    if (es) {
+      const fin = !!cfg.final;
+      for (const [k, g] of Object.entries(es)) {
+        if (fin && k === 'top') continue;
+        const m = new THREE.Mesh(g, fin ? (k === 'black' ? M.esBlack : M.esWhite) : M.shellLite);
+        m.userData.cat = 'chassis';
+        if (k === 'top') m.userData.lid = true;
+        m.renderOrder = 2;
+        root.add(m);
       }
+      lidVis();
+    } else {
+      B(W, 0.02, D, M.chassis, 0, 0.01, 0);
+      outline(W, 0.02, D, 0, 0.01, 0, M.edgeSoft);
+      for (const s of [-1, 1]) {
+        B(0.03, 0.05, D, M.steel, s * (W / 2 - 0.015), H - 0.025, 0);
+        B(0.03, 0.07, D, M.steel, s * (W / 2 - 0.015), 0.045, 0);
+      }
+      glassBox(t, H, D, -W / 2, H / 2, 0);
+      glassBox(t, H, D, W / 2, H / 2, 0);
+      glassBox(W, t, D, 0, H, 0);
+      glassBox(W, H, t, 0, H / 2, -D / 2);
+      for (const bz of [fz - 1.55, -0.2]) {
+        B(W - 0.04, 0.025, 0.16, M.steel, 0, H - 0.03, bz);
+        for (let i = 0; i < 18; i++) Cs(0.022, 0.03, M.chip, -W / 2 + 0.3 + (i * (W - 0.6)) / 17, H - 0.03, bz);
+      }
+      // 랙 이어 · 손잡이 · 컨트롤
+      for (const s of [-1, 1]) {
+        const ex = s * (W / 2 + 0.11),
+          hh = Math.min(H * 0.62, 1.1),
+          hx = ex + s * 0.045;
+        B(0.22, H, 0.04, M.chassis, ex, H / 2, fz - 0.02);
+        outline(0.22, H, 0.04, ex, H / 2, fz - 0.02, M.edgeSoft);
+        B(0.04, hh, 0.04, M.alu, hx, H / 2, fz + 0.14);
+        Cs(0.02, 0.12, M.alu, hx, H / 2 + hh / 2 - 0.03, fz + 0.08, null, Math.PI / 2, 0, 0);
+        Cs(0.02, 0.12, M.alu, hx, H / 2 - hh / 2 + 0.03, fz + 0.08, null, Math.PI / 2, 0, 0);
+        if (H > 1) {
+          Cs(0.024, 0.02, M.alu, ex, 0.1, fz + 0.005, null, Math.PI / 2, 0, 0);
+          Cs(0.024, 0.02, M.alu, ex, H - 0.1, fz + 0.005, null, Math.PI / 2, 0, 0);
+        }
+      }
+      const cx = W / 2 + 0.055;
+      C(0.035, 0.03, M.blue, cx, H / 2 + 0.12, fz + 0.01, null, Math.PI / 2, 0, 0);
+      Cs(0.022, 0.02, M.black, cx, H / 2 - 0.14, fz + 0.01, null, Math.PI / 2, 0, 0);
+      B(0.024, 0.024, 0.012, M.led, cx, H / 2 + 0.01, fz + 0.006);
+      B(0.024, 0.024, 0.012, M.ledOff, cx, H / 2 - 0.05, fz + 0.006);
     }
-    const cx = W / 2 + 0.055;
-    C(0.035, 0.03, M.blue, cx, H / 2 + 0.12, fz + 0.01, null, Math.PI / 2, 0, 0);
-    Cs(0.022, 0.02, M.black, cx, H / 2 - 0.14, fz + 0.01, null, Math.PI / 2, 0, 0);
-    B(0.024, 0.024, 0.012, M.led, cx, H / 2 + 0.01, fz + 0.006);
-    B(0.024, 0.024, 0.012, M.ledOff, cx, H / 2 - 0.05, fz + 0.006);
     // 전면: 핫스왑 베이 + 타공 그릴
     const bw = 0.19,
       bh = 0.75,
@@ -1684,7 +1775,7 @@
     if (U === 2) {
       const mx0 = bx0 + nB * bw + 0.03,
         mw = W / 2 - 0.04 - mx0;
-      plane(mw, H - 0.1, meshMat(mw, H - 0.1), mx0 + mw / 2, H / 2, fz - 0.005);
+      if (!es) plane(mw, H - 0.1, meshMat(mw, H - 0.1), mx0 + mw / 2, H / 2, fz - 0.005);
       if (cfg.hdd) {
         CAT = 'disk';
         for (let i = 0; i < 4; i++) hddBay(F(mx0 + 0.5 + (i % 2) * 1.0, 0.23 + Math.floor(i / 2) * 0.3, fz), i < cfg.hdd);
@@ -1696,8 +1787,10 @@
     } else {
       const sw = (W - nB * bw) / 2 - 0.04,
         mh = H - bh - 0.16;
-      for (const s of [-1, 1]) plane(sw, bh, meshMat(sw, bh), s * ((nB * bw) / 2 + 0.02 + sw / 2), by, fz - 0.005);
-      plane(W - 0.08, mh, meshMat(W - 0.08, mh), 0, 0.065 + bh + 0.05 + mh / 2, fz - 0.005);
+      if (!es) {
+        for (const s of [-1, 1]) plane(sw, bh, meshMat(sw, bh), s * ((nB * bw) / 2 + 0.02 + sw / 2), by, fz - 0.005);
+        plane(W - 0.08, mh, meshMat(W - 0.08, mh), 0, 0.065 + bh + 0.05 + mh / 2, fz - 0.005);
+      }
       if (cfg.hdd) {
         CAT = 'disk';
         for (let i = 0; i < 8; i++)
