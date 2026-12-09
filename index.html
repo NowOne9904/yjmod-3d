@@ -1692,8 +1692,8 @@
       fzw = d2 ? fzM - 3.3 : fzM - 3.2,
       k = D / (fzM - rIn),
       zm = (z) => -D / 2 + (z - rIn) * k,
-      // 제외 구간(베어본 좌표): 팬 브래킷 + 2U는 전면 5.25\" 베이 케이지(깊이 147mm, 베어본 팬 월 자리)
-      cuts = [[zm(fzw - 0.55), zm(fzw + 0.4)], ...(d2 ? [[D / 2 - 1.75, D / 2 - 0.12]] : [])],
+      // 제외 구간(베어본 좌표): 팬 브래킷(앞쪽 플랜지까지) + 2U는 전면 5.25\" 베이 케이지(깊이 147mm, 베어본 팬 월 자리)
+      cuts = [[zm(fzw - 0.55), zm(fzw + 0.62)], ...(d2 ? [[D / 2 - 1.75, D / 2 - 0.12]] : [])],
       out = {};
     for (const [name, g0] of Object.entries(P0)) {
       const g = g0.index ? g0.toNonIndexed() : g0,
@@ -1704,8 +1704,11 @@
         const cx = (pa.getX(t) + pa.getX(t + 1) + pa.getX(t + 2)) / 3,
           cy = (pa.getY(t) + pa.getY(t + 1) + pa.getY(t + 2)) / 3,
           cz = (pa.getZ(t) + pa.getZ(t + 1) + pa.getZ(t + 2)) / 3;
-        const z = zm(cz);
-        if (name !== 'top' && Math.abs(cx) < 2.15 && cy > 0.06 && cuts.some((c) => z > c[0] && z < c[1])) continue;
+        const z = zm(cz),
+          // 삼각형이 제외 구간에 한 꼭짓점이라도 걸치면 제외(무게중심만 보면 구간 밖으로 길게 뻗은 삼각형이 뾰족한 조각으로 남음)
+          za = Math.min(zm(pa.getZ(t)), zm(pa.getZ(t + 1)), zm(pa.getZ(t + 2))),
+          zb = Math.max(zm(pa.getZ(t)), zm(pa.getZ(t + 1)), zm(pa.getZ(t + 2)));
+        if (name !== 'top' && Math.abs(cx) < 2.15 && cy > 0.06 && cuts.some((c) => zb > c[0] && za < c[1])) continue;
         // 상판 아래 가로 보강대: 베어본은 배관이 섀시 윗면 가까이 지나므로 제외(전 · 후면 패널 윗변은 유지)
         if (name !== 'top' && Math.abs(cx) < 2.1 && cy > H - 0.12 && Math.abs(z) < D / 2 - 0.15) continue;
         keep.push(t);
