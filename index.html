@@ -2838,7 +2838,8 @@
       fs = U2 ? 0.8 : 1.2,
       per = 3,
       rows = [];
-    if (U2) rows.push(0.06 + fs / 2);
+    // 2U: ES 섀시 팬 브래킷 윗판(실측 y 0.86)과 팬 · 라디에이터 윗면이 같은 높이면 면이 겹쳐 깨져 보이므로 1.5mm 아래로
+    if (U2) rows.push(0.845 - fs / 2);
     else {
       const nRow = Math.max(1, Math.floor((H - 0.1) / 1.25));
       for (let r = 0; r < nRow; r++) rows.push(0.07 + fs / 2 + r * 1.25);
