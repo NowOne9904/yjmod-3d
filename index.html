@@ -1629,6 +1629,10 @@
       const P = F(x, y0, z, 0, face === 'in' ? (x > 0 ? 0 : Math.PI) : face === 'back' ? -Math.PI / 2 : Math.PI / 2, 0),
         real = !!(lastBuild && lastBuild[1].final);
       for (const g of Object.values(r1.m)) add(g, real ? M.novaReal : M.pt, P);
+      // 펌프 자리(펌프탑 가운데 홈, 원본 모델 실측: 중심 x 11.1mm, 안착면 높이 19mm, M4 50mm 간격)를 DDC 펌프 덮개 형상으로 막음.
+      // 별도 판매 DDC 펌프의 단순 표현(제조사 형상 아님): 52 × 52mm 몸체를 하우징 윗면(40mm)까지 채우고 윗면에 Ø46mm 원판
+      B(0.52, 0.21, 0.52, M.black, -0.111, 0.295, 0, P);
+      C(0.23, 0.012, M.dark, -0.111, 0.405, 0, P);
       // 포트(모델 mm: X, Y, Z와 축 방향) → m 형상 로컬(-X, Z, -Y)/100
       const pt = (bx, by, bz, dx, dy, dz) => ({ p: wp(P, -bx / 100, bz / 100, -by / 100), d: wd(P, -dx, dz, -dy) }),
         sA = pt(-31.43, -30.14, 20.0, 0, -1, 0),
