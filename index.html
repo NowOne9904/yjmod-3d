@@ -355,11 +355,24 @@
     if (wait) holdTimer = setTimeout(holdVis, 200);
     else if (!preloaded) {
       preloaded = true;
+      // 나머지 모델은 한 번에 하나씩만 미리 받음: 내려받는 중인 모델이 있으면(지금 고른 부품 포함) 끝날 때까지 기다렸다가 다음 것
+      // → 고객이 새로 고른 부품의 모델이 미리 받기 대기열에 밀려 늦게 도착하는 일이 없음
+      const jobs = [...Object.keys(PART).map((k) => () => partGeo(k)), ...Object.keys(REAL).map((k) => () => realChassis(k)), () => novaGeo()];
+      let waited = 0;
       const pre = () => {
+        const flying = (r) => r.busy && !r.geo && !r.fail;
+        if ((Object.values(PART).some(flying) || Object.values(REAL).some(flying) || flying(NOVA)) && waited < 60) {
+          waited++;
+          return setTimeout(pre, 250);
+        }
+        waited = 0;
+        const job = jobs.shift();
+        if (!job) return;
+        const was = BUILDING;
         BUILDING = false;
-        Object.keys(PART).forEach(partGeo);
-        Object.keys(REAL).forEach(realChassis);
-        novaGeo();
+        job();
+        BUILDING = was;
+        setTimeout(pre, 250);
       };
       'requestIdleCallback' in window ? requestIdleCallback(pre, { timeout: 3000 }) : setTimeout(pre, 1500);
     }
@@ -3408,7 +3421,8 @@
     },
     build(size, cfg, w, drop) {
       if (!renderer) return;
-      if (root.visible) HOLD_T = performance.now() + 8000;
+      // 고객이 부품을 바꾼 빌드(drop)는 대기 시간을 새로 잡음: 앞선 로딩 대기 중에 고른 부품도 예전 형상이 잠깐 보이지 않게
+      if (root.visible || drop) HOLD_T = performance.now() + 15000;
       lastBuild = [size, cfg, w];
       BUILDING = true;
       PREV = drop && drop !== 'all' ? snapshot(drop) : null;
