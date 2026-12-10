@@ -186,7 +186,7 @@ window.YJ = (function () {
     if (cfg.size === 'd2') { if (!gpuOf().slim && gpuOf().look !== 'lp' && !w2u(gpuOf())) cfg.gpu = 'pro4000'; if (cfg.gpuCool === 'aio' || gpuOf().look === 'lp') cfg.gpuCool = 'air'; }
     var cs = countSet(); if (cs.indexOf(cfg.count) < 0) cfg.count = cs.filter(function (n) { return n <= cfg.count; }).pop() || cs[cs.length - 1]; if (!okForm(netOf())) cfg.net = '100g'; if (netOf().cards > freeSlots()) cfg.net = '10g'; if (!okForm(osOf())) cfg.os = 'ubuntu';
     if (!cfg.hddM || (cfg.hddM === 'none' && cfg.hdd)) cfg.hddM = cfg.hdd ? 'h24' : 'none';
-    if (forceReason()) cfg.gpuCool = 'custom';
+    if (forceReason()) { cfg.gpuCool = 'custom'; picked.gpuCool = true; }
     if (cfg.hddM === 'none') cfg.hdd = 0; else { var hs = stepSet('hdd'); if (hs.indexOf(cfg.hdd) < 0) cfg.hdd = hs.filter(function (n) { return n <= cfg.hdd; }).pop() || hs[0]; }
     $('sK').textContent = (S.form === 'tower' ? 'Tower · ' : S.grp === 'diy' ? 'Rackmount · 조립형 · ' : 'Rackmount · 베어본 · ') + S.label;
     $('sName').textContent = S.name;
