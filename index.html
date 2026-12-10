@@ -1543,19 +1543,10 @@
     return null;
   }
   function psu(P, w, h, len, crps) {
-    // 전원은 모두 실물 Supermicro PWS-2K08A-1R(모델 외형 73.4 × 40 × 212mm, 손잡이 포함)로 통일(예시 화면).
-    // ATX 자리(crps 아님)는 그 상자 안에 모듈을 가로 · 세로로 들어가는 만큼 나란히 두고, 뒷면(-z)을 상자 뒷면에 맞춤
-    const pg = partGeo('psuSm');
-    if (pg) {
-      const mats = { steel: M.steel, metal: M.alu, dark: M.black, gold: M.gold, pcb: M.pcb, white: M.white, latch: M.latch, led: M.led };
-      if (crps) return addPart(pg, mats, P);
-      const nx = Math.max(1, Math.floor(w / 0.75)),
-        ny = Math.min(2, Math.max(1, Math.floor(h / 0.41))), // 리던던트 2개까지
-        z = -len / 2 + 0.987; // 모델 원점에서 뒷면(-z)까지 98.7mm
-      for (let i = 0; i < nx; i++)
-        for (let j = 0; j < ny; j++) addPart(pg, mats, P.clone().multiply(F((i - (nx - 1) / 2) * 0.745, h / 2 - 0.2025 - j * 0.405, z))); // 상자 위쪽부터 쌓음(모듈이 ATX보다 길어 아래쪽 배관 자리를 비움)
-      return;
-    }
+    // 리던던트(CRPS) 전원은 베어본에만: 실물 Supermicro PWS-2K08A-1R(모델 외형 73.4 × 40 × 212mm, 손잡이 포함).
+    // 타워 · 조립형 랙은 일반 ATX 파워(아래 상자형)
+    const pg = crps ? partGeo('psuSm') : null;
+    if (pg) return addPart(pg, { steel: M.steel, metal: M.alu, dark: M.black, gold: M.gold, pcb: M.pcb, white: M.white, latch: M.latch, led: M.led }, P);
     // 후면 -z
     B(w, h, len, M.steel, 0, 0, 0, P);
     B(w * 0.98, h * 0.98, 0.01, M.black, 0, 0, -len / 2 - 0.005, P);
