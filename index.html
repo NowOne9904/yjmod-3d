@@ -3304,8 +3304,9 @@
         }
       };
       // 외장 라디에이터가 필요한 구성: 내부 라디에이터로 가기 전에 뒷면 커플러 → 외장 라디에이터 → 커플러로 직렬 연결
-      const NP = cfg.nova && !U2 ? novaPorts(W, H, D) : null;
-      if (NP) NP.forEach((q) => (fitting(q), RIS.push(ext(q))));
+      // 2U: 후면 관통 홀의 BLH1A 퀵 커넥터(buildNova와 같은 위치) 안쪽 G1/4 끝이 내부 루프 접속점
+      const NP = !cfg.nova ? null : !U2 ? novaPorts(W, H, D) : REAL.d2.geo ? [0.456, -0.097].map((x) => ({ p: V(x, 0.699, -3.431 + 0.08 + 0.43), d: V(0, 0, 1) })) : null;
+      if (NP) NP.forEach((q) => (U2 || fitting(q), RIS.push(ext(q))));
       const novaR = (A, Bq) => {
         if (!NP) return route(A, Bq);
         route(A, NP[1]);
