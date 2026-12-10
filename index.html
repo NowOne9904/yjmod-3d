@@ -1186,6 +1186,18 @@
       T2: q(w / 2 - 0.07, -(h / 2 - 0.2)),
     };
   }
+  // 타워 상부 라디에이터: 긴 변을 깊이(z) 방향으로 천장 바로 아래, 팬은 그 아래에서 위로 배기. 포트(T1 · T2)는 앞쪽 끝 탱크 아래면에서 아래를 향함
+  function topRadiator(cx, ceil, cz, nF) {
+    // 탱크가 팬 영역 밖으로 나오게(실물 360 · 480 라디에이터도 팬 길이보다 40mm 안팎 김) → 아래를 향한 포트 배관이 팬을 지나지 않음
+    const len = nF * 1.2 + 0.44,
+      ry = ceil - 0.03 - 0.15,
+      P = F(cx, ry, cz).multiply(new THREE.Matrix4().makeBasis(V(0, 0, 1), V(1, 0, 0), V(0, 1, 0))),
+      rad = radiator(P, len, 1.24, 0.3);
+    for (let n = 0; n < nF; n++) fan(F(cx, ry - 0.15 - 0.13, cz + (n - (nF - 1) / 2) * 1.2, -Math.PI / 2, 0, 0), 1.2);
+    const pA = rad.T1.p.x < rad.T2.p.x ? rad.T1 : rad.T2;
+    // FP: 팬 아래면 영역(이 높이 위로는 수평 배관 금지)
+    return { pA, pB: pA === rad.T1 ? rad.T2 : rad.T1, FP: { x0: cx - 0.62, x1: cx + 0.62, z0: cz - nF * 0.6, z1: cz + nF * 0.6, yb: ry - 0.15 - 0.26 } };
+  }
   // 메인보드 공통 디테일: 칩셋 방열판 · M.2 · VRM 인덕터/캡 · 헤더 · 배터리 · 스탠드오프 (로컬 XZ, 윗면 y = 0)
   function boardDetail(P, w, d, keep) {
     const fr = (x, z) => keep && keep.some((k) => x > k[0] && x < k[1] && z > k[2] && z < k[3]);
@@ -2344,14 +2356,15 @@
       rh = nF * (fs + 0.05) - 0.05,
       ry = y0 + 1.0 + rh / 2;
     for (let n = 0; n < nF; n++) fan(F(0.05, y0 + 1.0 + fs / 2 + n * (fs + 0.05), D / 2 - 0.18), fs);
-    for (let n = 0; n < (full ? 3 : 2); n++) fan(F(0.25, Y - 0.15, -D / 2 + 0.85 + n * 1.25, -Math.PI / 2, 0, 0), 1.2);
+    // 수냉이면 상부 라디에이터 아래 팬이 배기, 아니면 상부 배기 팬만
+    if (w === 'none') for (let n = 0; n < (full ? 3 : 2); n++) fan(F(0.25, Y - 0.15, -D / 2 + 0.85 + n * 1.25, -Math.PI / 2, 0, 0), 1.2);
     fan(F(0.05, cy, -D / 2 + 0.17, 0, Math.PI, 0), 1.2);
     plane(1.15, 1.15, meshMat(1.15, 1.15, 0xc9ccd6), 0.05, cy, -D / 2 - 0.012, null, 0, Math.PI, 0);
-    // 수냉 루프: 리저버 → CPU → 전면 라디에이터 → GPU 브릿지 → 리저버
+    // 수냉 루프: 리저버 → CPU → 상부 라디에이터 → GPU 브릿지 → 리저버
     if (w !== 'none') {
-      const rad = radiator(F(0.05, ry, D / 2 - 0.5, 0, 0, Math.PI / 2), rh, fs + 0.04, 0.3),
-        pA = rad.T1.p.x < rad.T2.p.x ? rad.T1 : rad.T2,
-        pB = pA === rad.T1 ? rad.T2 : rad.T1;
+      // 상부 라디에이터(미들 360mm · 풀 480mm): 보드 쪽 메모리 · CPU 블록을 피해 측면 패널 쪽으로
+      const nT = full ? 4 : 3,
+        { pA, pB, FP } = topRadiator(W / 2 - 0.65, Y - 0.01, Math.min(D / 2 - 0.55 - (nT * 1.2 + 0.44) / 2, 0.1), nT);
       const rx = W / 2 - 0.42,
         rz = D / 2 - 1.05,
         res = reservoir(rx, y0 + 0.93, rz, full ? 1.3 : 1.0),
@@ -2370,10 +2383,20 @@
         const gx = wGpu ? gPorts.flat().filter(Boolean).map((q) => q.p.x) : [],
           rx = [ra.x - 0.3, ra.x + 0.3, ra.x - 0.5].sort((a, b) => Math.min(9, ...gx.map((x) => Math.abs(x - b))) - Math.min(9, ...gx.map((x) => Math.abs(x - a))))[0],
           ry0 = ra.y + 0.25;
-        pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, L0, ra.z], [rx, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
-        if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
-        yC = L1;
-        pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
+        // 미들 타워: CPU 포트와 상부 라디에이터 팬 사이가 좁음 → 팬 아래에서는 낮게 지나고, 보드 쪽(팬 영역 밖)에서 올라가 CPU로
+        if (FP && cpuPs.length === 1 && L0 + 0.1 > FP.yb && a1.x < FP.x0) {
+          const xL = FP.x0 - 0.18,
+            Ls = Math.min(FP.yb - 0.12, ry0 + 0.25),
+            Lr = pA.p.y - 0.14;
+          pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, Ls, ra.z], [xL, Ls, ra.z], [xL, L0, ra.z], [xL, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+          yC = L1;
+          pipe(cA[1], [[a1.x, L1, a1.z], [a1.x, L1, pA.p.z], [a1.x, Lr, pA.p.z]], pA);
+        } else {
+          pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, L0, ra.z], [rx, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
+          if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
+          yC = L1;
+          pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z]], pA);
+        }
       } else if (wCpu) {
         const cA = cpuPs[0],
           cB = cpuPs[cpuPs.length - 1],
@@ -2405,7 +2428,7 @@
           cA[1],
           [
             [pA.p.x, cA[1].p.y, czs[0]],
-            [pA.p.x, cA[1].p.y, pA.p.z - 0.14],
+            [pA.p.x, cA[1].p.y, pA.p.z],
           ],
           pA,
         );
@@ -2413,23 +2436,26 @@
         pipe(
           res.a,
           [
-            [ra.x, pA.p.y, ra.z],
-            [pA.p.x, pA.p.y, ra.z],
+            [ra.x, pA.p.y - 0.5, ra.z],
+            [pA.p.x, pA.p.y - 0.5, ra.z],
+            [pA.p.x, pA.p.y - 0.5, pA.p.z],
           ],
           pA,
         );
       if (wGpu) {
         const { bt, bb, bx, mz, yT, yB } = towerBridge(gPorts),
-          // CPU 배관 높이와 겹치면 그 아래로(브릿지 위 최소 굽힘 여유 0.14는 유지)
-          yG = yC !== null && Math.abs(yT + 0.3 - yC) < 0.18 ? Math.max(yT + 0.14, yC - 0.18) : yT + 0.3;
+          // CPU 배관 높이와 겹치면 그 아래로(브릿지 위 최소 굽힘 여유 0.14), 아래 여유가 없으면 위로(상부 라디에이터 포트 아래까지)
+          yG = yC !== null && Math.abs(yT + 0.3 - yC) < 0.18 ? (yC - 0.18 >= yT + 0.14 ? yC - 0.18 : Math.min(yC + 0.18, pB.p.y - 0.35)) : yT + 0.3;
         // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
           bt,
           [
             [bx, yG, mz],
             [bx + 0.15, yG, mz],
-            [bx + 0.15, yG, pB.p.z - 0.14],
-            [pB.p.x, yG, pB.p.z - 0.14],
+            // 두 포트가 같은 z → CPU 쪽 세로 배관을 피해 0.2 앞에서 가로지른 뒤 포트 아래로
+            [bx + 0.15, yG, pB.p.z - 0.2],
+            [pB.p.x, yG, pB.p.z - 0.2],
+            [pB.p.x, yG, pB.p.z],
           ],
           pB,
         );
@@ -2448,8 +2474,9 @@
         pipe(
           pB,
           [
-            [pB.p.x, pB.p.y, rb.z],
-            [rb.x, pB.p.y, rb.z],
+            [pB.p.x, pB.p.y - 0.5, pB.p.z],
+            [pB.p.x, pB.p.y - 0.5, rb.z],
+            [rb.x, pB.p.y - 0.5, rb.z],
           ],
           res.b,
         );
@@ -2612,11 +2639,10 @@
     const fys = [1.573, 2.773, 3.973, 5.173];
     fys.forEach((y) => fan(F(0.79, y, 2.738), 1.2));
     fan(F(0.896, 4.708, -2.42, 0, Math.PI, 0), 1.2);
-    // 수냉 루프: 리저버(앞쪽 바닥) → CPU → 전면 480mm 라디에이터 → GPU 브릿지 → 리저버
+    // 수냉 루프: 리저버(앞쪽 바닥) → CPU → 상부 480mm 라디에이터 → GPU 브릿지 → 리저버
     if (w !== 'none') {
-      const rad = radiator(F(0.79, 3.373, 2.45, 0, 0, Math.PI / 2), 4.9, 1.24, 0.3),
-        pA = rad.T1.p.x < rad.T2.p.x ? rad.T1 : rad.T2,
-        pB = pA === rad.T1 ? rad.T2 : rad.T1;
+      // 상부 480mm 라디에이터(천장 실측 y 6.41, 앞 · 뒤 팬과 겹치지 않는 z -2.3 ~ 2.5), 측면 패널 쪽 x 0.95(앞 팬 z 2.74와 겹치지 않게 뒤로 0.1)
+      const { pA, pB } = topRadiator(0.95, 6.4, -0.1, 4);
       const res = reservoir(1.15, 0.62, 1.5, 1.3),
         ra = res.a.p;
       let yC = null; // CPU → 라디에이터 배관이 앞뒤로 지나가는 높이(GPU 배관이 같은 높이로 가로지르지 않게)
@@ -2636,7 +2662,7 @@
         pipe(res.a, [[ra.x, ry0, ra.z], [rx, ry0, ra.z], [rx, L0, ra.z], [rx, L0, b0.z], [b0.x, L0, b0.z]], cB[0]);
         if (cpuPs.length === 2) pipe(cB[1], [[cB[1].p.x, L0, cB[1].p.z], [cA[0].p.x, L0, cA[0].p.z]], cA[0]);
         yC = L1;
-        pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z - 0.14]], pA);
+        pipe(cA[1], [[a1.x, L1, a1.z], [pA.p.x, L1, a1.z], [pA.p.x, L1, pA.p.z]], pA);
       } else if (wCpu) {
         const cA = cpuPs[0],
           cB = cpuPs[cpuPs.length - 1],
@@ -2668,7 +2694,7 @@
           cA[1],
           [
             [pA.p.x, cA[1].p.y, czs[0]],
-            [pA.p.x, cA[1].p.y, pA.p.z - 0.14],
+            [pA.p.x, cA[1].p.y, pA.p.z],
           ],
           pA,
         );
@@ -2676,23 +2702,26 @@
         pipe(
           res.a,
           [
-            [ra.x, pA.p.y, ra.z],
-            [pA.p.x, pA.p.y, ra.z],
+            [ra.x, pA.p.y - 0.5, ra.z],
+            [pA.p.x, pA.p.y - 0.5, ra.z],
+            [pA.p.x, pA.p.y - 0.5, pA.p.z],
           ],
           pA,
         );
       if (wGpu) {
         const { bt, bb, bx, mz, yT, yB } = towerBridge(gPorts),
-          // CPU 배관 높이와 겹치면 그 아래로(브릿지 위 최소 굽힘 여유 0.14는 유지)
-          yG = yC !== null && Math.abs(yT + 0.3 - yC) < 0.18 ? Math.max(yT + 0.14, yC - 0.18) : yT + 0.3;
+          // CPU 배관 높이와 겹치면 그 아래로(브릿지 위 최소 굽힘 여유 0.14), 아래 여유가 없으면 위로(상부 라디에이터 포트 아래까지)
+          yG = yC !== null && Math.abs(yT + 0.3 - yC) < 0.18 ? (yC - 0.18 >= yT + 0.14 ? yC - 0.18 : Math.min(yC + 0.18, pB.p.y - 0.35)) : yT + 0.3;
         // 브릿지 상단 → 라디에이터: 리저버에서 올라가는 배관과 나란히 붙지 않도록 바깥쪽(+x) 차선으로 우회
         pipe(
           bt,
           [
             [bx, yG, mz],
             [bx + 0.15, yG, mz],
-            [bx + 0.15, yG, pB.p.z - 0.14],
-            [pB.p.x, yG, pB.p.z - 0.14],
+            // 두 포트가 같은 z → CPU 쪽 세로 배관을 피해 0.2 앞에서 가로지른 뒤 포트 아래로
+            [bx + 0.15, yG, pB.p.z - 0.2],
+            [pB.p.x, yG, pB.p.z - 0.2],
+            [pB.p.x, yG, pB.p.z],
           ],
           pB,
         );
@@ -2711,8 +2740,9 @@
         pipe(
           pB,
           [
-            [pB.p.x, pB.p.y, rb.z],
-            [rb.x, pB.p.y, rb.z],
+            [pB.p.x, pB.p.y - 0.5, pB.p.z],
+            [pB.p.x, pB.p.y - 0.5, rb.z],
+            [rb.x, pB.p.y - 0.5, rb.z],
           ],
           res.b,
         );
