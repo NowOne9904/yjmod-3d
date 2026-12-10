@@ -116,7 +116,7 @@ window.YJ = (function () {
   }
   function consumerGpu() { return cfg.gpu === 'r4090' || cfg.gpu === 'r5090'; }
   // 발열 검토: 규격별 공냉 한계와 내부 라디에이터 처리 용량(W, YJMOD 설계 기준 추정치)
-  var AIR_LIM = { mid: 700, full: 1300, d2: 900, d4: 1800, d6: 2400, u2: 1400, u4: 4800, u6: 6000 }, RAD_LIM = { mid: 900, full: 1500, d2: 880, d4: 1500, d6: 2600, u2: 1000, u4: 2000, u6: 3500 };
+  var AIR_LIM = { mid: 700, full: 1300, d2: 900, d4: 1800, d6: 2400, u2: 1400, u4: 4800, u6: 6000 }, RAD_LIM = { mid: 900, full: 1500, d2: 880, d4: 1500, d6: 1500, u2: 1000, u4: 2000, u6: 2000 }; // 6U도 내부 라디에이터는 한 줄(4U와 같은 용량)
   function kW(w) { return (w / 1000).toFixed(1) + 'kW'; }
   function thermal() {
     var g = gpuOf(), c = cpuOf(), gp = g.w * cfg.count, cp = c.w * cfg.sockets, w = wc(), r = [];

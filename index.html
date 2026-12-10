@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261210"></script>
+<script src="js/configurator.js?v=20261210b"></script>
 
 
 <script type="importmap">
@@ -1890,8 +1890,9 @@
       plane(W - 0.06, fh, meshMat(W - 0.06, fh, 0xc9ccd6), 0, fTop + fh / 2, fzw + 0.13);
     }
     let radL, radR;
+    // 라디에이터는 팬 벽 한 줄(맨 위)에만: 6U처럼 팬이 두 줄이어도 라디에이터를 위아래로 겹쳐 쌓는 설치는 실제로 어려움(담당자 확인)
     if (w !== 'none')
-      rows.forEach((y) => {
+      rows.slice(-1).forEach((y) => {
         const rp = radiator(F(0, y, radZ), W - 0.3, fs, 0.3);
         radL = rp.L;
         radR = rp.R;
@@ -2908,8 +2909,9 @@
     });
     B(W - 0.04, 0.03, 0.34, M.steel, 0, 0.035, fzw);
     let radL, radR;
+    // 라디에이터는 팬 벽 한 줄(맨 위)에만: 6U에서 두 개를 위아래로 쌓는 설치는 실제로 어려움(담당자 확인)
     if (w !== 'none')
-      rows.forEach((y) => {
+      rows.slice(-1).forEach((y) => {
         // ES 4U 섀시: 팬 벽 양옆의 호스 · 케이블 통로(폭 27mm)를 막지 않게 라디에이터 폭을 팬 개구부 안으로
         const rp = radiator(F(0, y, radZ), U2 ? 3.5 : real && real.parts && cfg.size === 'd4' ? 3.6 : W - 0.3, fs, 0.3);
         radL = rp.L;
