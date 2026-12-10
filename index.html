@@ -1881,9 +1881,9 @@
       plane(W - 0.06, fh, meshMat(W - 0.06, fh, 0xc9ccd6), 0, fTop + fh / 2, fzw + 0.13);
     }
     let radL, radR;
-    // 라디에이터는 팬 벽 한 줄(맨 위)에만: 6U처럼 팬이 두 줄이어도 라디에이터를 위아래로 겹쳐 쌓는 설치는 실제로 어려움(담당자 확인)
+    // 라디에이터는 팬 벽 한 줄(맨 아래)에만: 팬이 여러 줄이어도 라디에이터를 위아래로 겹쳐 쌓는 설치는 실제로 어려움(담당자 확인)
     if (w !== 'none')
-      rows.slice(-1).forEach((y) => {
+      rows.slice(0, 1).forEach((y) => {
         const rp = radiator(F(0, y, radZ), W - 0.3, fs, 0.3);
         radL = rp.L;
         radR = rp.R;
@@ -2892,6 +2892,13 @@
     else {
       const nRow = Math.max(1, Math.floor((H - 0.1) / 1.25));
       for (let r = 0; r < nRow; r++) rows.push(0.07 + fs / 2 + r * 1.25);
+      // 6U(DEVIL RAY 6U 기준: 120mm 팬 · 360mm 라디에이터): 팬 · 라디에이터는 아랫줄 한 줄만(위아래로 겹쳐 쌓는 설치는 실제로 어려움). 윗칸은 타공 막음판
+      if (rows.length > 1) {
+        rows.splice(1);
+        const y0 = rows[0] + fs / 2 + 0.02,
+          fh = H - y0 - 0.04;
+        if (fh > 0.15) plane(W - 0.06, fh, meshMat(W - 0.06, fh, 0xc9ccd6), 0, y0 + fh / 2, fzw + 0.13);
+      }
     }
     const pitch = U2 ? 0.95 : (W - 0.4) / per,
       fx0 = U2 ? -pitch : -W / 2 + 0.2 + pitch * 0.5;
@@ -2900,9 +2907,8 @@
     });
     B(W - 0.04, 0.03, 0.34, M.steel, 0, 0.035, fzw);
     let radL, radR;
-    // 라디에이터는 팬 벽 한 줄(맨 위)에만: 6U에서 두 개를 위아래로 쌓는 설치는 실제로 어려움(담당자 확인)
     if (w !== 'none')
-      rows.slice(-1).forEach((y) => {
+      rows.forEach((y) => {
         // ES 4U 섀시: 팬 벽 양옆의 호스 · 케이블 통로(폭 27mm)를 막지 않게 라디에이터 폭을 팬 개구부 안으로
         const rp = radiator(F(0, y, radZ), U2 ? 3.5 : real && real.parts && cfg.size === 'd4' ? 3.6 : W - 0.3, fs, 0.3);
         radL = rp.L;
