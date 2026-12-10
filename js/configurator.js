@@ -110,6 +110,8 @@ window.YJ = (function () {
     if (S.grp === 'bare' && consumerGpu() && cfg.count >= 6) return g.name + ' ' + cfg.count + '장은 3슬롯 공냉 쿨러가 2슬롯 간격 GPU 칸에 들어가지 않습니다';
     if (S.grp !== 'bare' && cfg.size !== 'd2' && g.es1 && cfg.count > airMax()) return g.name + ' ' + cfg.count + '장은 공냉 카드 두께로는 슬롯이 부족해 1슬롯 워터블록(Alphacool ES)으로만 장착할 수 있습니다';
     if (S.grp !== 'bare' && g.look === 'axial' && cfg.count >= 4) return '듀얼 팬 ' + g.name + ' ' + cfg.count + '장은 카드 사이 간격이 없어 공냉 흡기가 불가능합니다';
+    // 운영 기준: GPU 4장 이상은 모든 폼팩터에서 커스텀 수냉만 제공
+    if (cfg.count >= 4) return 'GPU ' + cfg.count + '장 구성은 커스텀 수냉으로만 제공됩니다';
     return '';
   }
   function consumerGpu() { return cfg.gpu === 'r4090' || cfg.gpu === 'r5090'; }
