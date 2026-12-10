@@ -1857,7 +1857,8 @@
     if (U === 6 || (w !== 'none' && U >= 4)) {
       fs = 1.2;
       per = 3;
-      const n = Math.max(1, Math.floor((H - 0.1) / 1.25));
+      // 수냉: 팬 · 라디에이터는 아랫줄 한 줄만(조립형 6U와 동일, 위아래로 겹쳐 쌓는 설치는 실제로 어려움). 윗칸은 아래 막음판 코드가 채움
+      const n = w !== 'none' ? 1 : Math.max(1, Math.floor((H - 0.1) / 1.25));
       for (let r = 0; r < n; r++) rows.push(0.07 + fs / 2 + r * 1.25);
     } else {
       fs = 0.8;
