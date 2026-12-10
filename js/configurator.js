@@ -245,6 +245,8 @@ window.YJ = (function () {
     $('wizTabs').innerHTML = STEPS.map(function (st, i) { return '<li><button type="button" data-sub="' + i + '"' + (i === sub ? ' aria-current="step"' : '') + (i < sub && stepDone(i) ? ' class="past"' : '') + (i > reach ? ' disabled' : '') + '>' + st.t + '</button></li>'; }).join('');
     var cur = $('wizTabs').querySelector('[aria-current]'); if (cur) { var tb = $('wizTabs'), r1 = tb.getBoundingClientRect(), r2 = cur.getBoundingClientRect(); tb.style.scrollBehavior = 'auto'; tb.scrollLeft += (r2.left + r2.width / 2) - (r1.left + r1.width / 2); tb.style.scrollBehavior = ''; }
     $('prevBtn').disabled = sub === 0; setSteps($('sheet').hidden ? 2 : 3);
+    // 선택지가 하나뿐(나머지는 비활성)인 필수 항목은 사용자가 고를 것이 없으므로 그 값으로 선택된 것으로 처리 - 강제 · 제한 규칙 때문에 다음 단계가 막히지 않게
+    need(sub).forEach(function (k) { if (picked[k]) return; var en = [].slice.call($('opts').querySelectorAll('button[data-k="' + k + '"]')).filter(function (b) { return !b.disabled; }); if (en.length === 1) { cfg[k] = /^\d+$/.test(en[0].dataset.v) ? +en[0].dataset.v : en[0].dataset.v; picked[k] = true; en[0].setAttribute('aria-pressed', 'true'); } });
     var ok = stepDone(sub); $('nextBtn').disabled = !ok; $('nextBtn').title = ok ? '' : '이 단계의 항목을 모두 선택해 주세요';
     var left = need(sub).filter(function (k) { return !picked[k]; }).length; $('needHint').hidden = ok; $('needHint').textContent = '이 단계에서 ' + left + '개 항목을 더 선택하면 다음 단계로 넘어갈 수 있습니다';
     $('nextBtn').innerHTML = (sub < STEPS.length - 1 ? '다음 · ' + STEPS[sub + 1].t : '이 구성으로 견적 요청') + ' <i aria-hidden="true">→</i>';
