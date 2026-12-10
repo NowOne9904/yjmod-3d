@@ -60,7 +60,10 @@ window.YJ = (function () {
   function hddTB() { var h = HDDS.filter(function (x) { return x.id === cfg.hddM; })[0]; return h ? h.tb : 0; }
   function ssdTB() { return SSDS.filter(function (x) { return x.id === cfg.ssd; })[0].tb; }
   var UNIT = { count: '장', sockets: '개', disk: '개', hdd: '개' };
-  function stepSet(k) { return k === 'count' ? countSet() : k === 'sockets' ? (cpuOf().single ? [1] : S.sockets) : k === 'disk' ? (cfg.size === 'd2' ? [1, 2, 4, 6] : [1, 2, 4, 8]) : S.hddSet.filter(function (n) { return n > 0; }); }
+  // 스토리지 수량은 1장 단위로 베이(3D 섀시에 그려진 칸 수)를 다 채울 때까지: SSD 베이 수 / HDD 베이 수
+  var DISK_MAX = { mid: 8, full: 8, d2: 6, d4: 8, d6: 8, u2: 12, u4: 16, u6: 16 }, HDD_MAX = { mid: 3, full: 12, d2: 4, d4: 4, d6: 8, u2: 4, u4: 8, u6: 8 };
+  function upTo(n) { var r = []; for (var i = 1; i <= n; i++) r.push(i); return r; }
+  function stepSet(k) { return k === 'count' ? countSet() : k === 'sockets' ? (cpuOf().single ? [1] : S.sockets) : k === 'disk' ? upTo(DISK_MAX[cfg.size] || 8) : upTo(HDD_MAX[cfg.size] || S.hddSet[S.hddSet.length - 1]); }
   var DISKS = [{ n: 1, tb: 7.68 }, { n: 2, tb: 15.36 }, { n: 4, tb: 30.72 }, { n: 8, tb: 61.44 }];
   // id = 영재컴퓨터 쇼핑몰 제품 구성 페이지(shop/custom.php?id=…), 상단 메뉴와 같은 링크
   var SHOP = 'https://www.yjmod.kr/shop/custom.php?id=';
