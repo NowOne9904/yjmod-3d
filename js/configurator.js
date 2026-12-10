@@ -115,7 +115,8 @@ window.YJ = (function () {
     if (S.grp !== 'bare' && cfg.size !== 'd2' && g.es1 && cfg.count > airMax()) return g.name + ' ' + cfg.count + '장은 공냉 카드 두께로는 슬롯이 부족해 1슬롯 워터블록(Alphacool ES)으로만 장착할 수 있습니다';
     if (S.grp !== 'bare' && g.look === 'axial' && cfg.count >= 4) return '듀얼 팬 ' + g.name + ' ' + cfg.count + '장은 카드 사이 간격이 없어 공냉 흡기가 불가능합니다';
     // 운영 기준: GPU 4장 이상은 모든 폼팩터에서 커스텀 수냉만 제공
-    if (cfg.count >= 4) return 'GPU ' + cfg.count + '장 구성은 커스텀 수냉으로만 제공됩니다';
+    // 예외: 2U 로우프로파일(L4 등)은 높이 제한으로 공냉 전용(Alphacool ES 2U 공식 7장 구성)
+    if (cfg.count >= 4 && !lp2u()) return 'GPU ' + cfg.count + '장 구성은 커스텀 수냉으로만 제공됩니다';
     return '';
   }
   function consumerGpu() { return cfg.gpu === 'r4090' || cfg.gpu === 'r5090'; }
@@ -133,7 +134,8 @@ window.YJ = (function () {
   }
   var WARN_HEAD = '견적 구성에 따라 공간이 협소하여, 외부 쿨링 장치가 필요할 수 있습니다.';
   // GPU 4장 이상: 외장 라디에이터(Alphacool NexXxoS XT45 Nova 1080 + 팬박스) 필수
-  function novaReq() { return cfg && (cfg.count >= 4 || w2u(gpuOf())); } // 2U 워터블록 GPU: 내장 4 × 80mm 라디에이터로는 부족
+  function lp2u() { var g = gpuOf(); return cfg.size === 'd2' && !!g && g.look === 'lp'; }
+  function novaReq() { return cfg && ((cfg.count >= 4 && !lp2u()) || w2u(gpuOf())); } // 2U 워터블록 GPU: 내장 4 × 80mm 라디에이터로는 부족
   var NOVA_HEAD = 'GPU 4장 이상 구성은 외장 라디에이터가 필수입니다', NOVA_HEAD2U = '2U 워터블록 GPU 구성은 외장 라디에이터가 필수입니다';
   function novaHead() { return cfg.count < 4 && w2u(gpuOf()) ? NOVA_HEAD2U : NOVA_HEAD; }
   function novaHTML() { return novaReq() ? '<div class="warn nova" role="note"><b>' + novaHead() + '</b><p>Alphacool NexXxoS XT45 Full Copper 1080mm Nova 라디에이터(378 × 360 × 46.5mm, 120mm 팬 9개)와 전용 팬박스(374 × 395 × 87mm)를 서버 외부에 함께 구성합니다. 3D에서 서버 왼쪽 옆에 함께 표시되며, 마지막 확인 단계에서는 실제 제품 외관으로 보여 줍니다.</p></div>' : ''; }
