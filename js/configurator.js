@@ -92,6 +92,9 @@ window.YJ = (function () {
   //  미들 타워 ATX(7슬롯): 2슬롯 2장 · 3슬롯 1장 · 1슬롯 4장 / 풀 타워 E-ATX(8슬롯 케이스): 2슬롯 4장 · 3슬롯 2장 · 1슬롯 7장
   //  랙: 2U 4장(라이저 수평 장착) · 4U · 6U 8장 (FHFL 2슬롯 기준)
   //  es1: Alphacool ES 1슬롯 워터블록이 있는 카드 - GPU 커스텀 수냉이면 1슬롯 두께로 장착(공냉 한계를 넘는 수량은 커스텀 수냉 강제)
+  // 2U(Alphacool ES 2U)에서 90° 리어 패널로 눕혀 3장까지 넣을 수 있는 1슬롯 워터블록 카드(블록 두께 20 ~ 24mm). PRO 6000 WS 블록(42mm)은 제외
+  function w2u(g) { return !!g && cfg.size === 'd2' && !!{ r5090: 1, r4090: 1, a6000ada: 1, pro6000se: 1 }[g.id]; }
+  function note2u() { return w2u(gpuOf()) && cfg.count === 3 ? '<p class="sub-h" style="color:#c2410c">2U에 GPU 3장을 장착하는 구성은 열 처리량 개선을 위해 일부 부품이 변경될 수 있습니다. 최종 구성은 담당 엔지니어가 견적 시 확인해 안내합니다.</p>' : ''; }
   function airClass(g) { return g.slim ? 'single' : (g.id === 'r4090' && S.grp !== 'bare') ? 'triple' : 'dual'; }
   function slotClass(g) { return g.es1 && S.grp !== 'bare' && cfg.size !== 'd2' && cfg.gpuCool === 'custom' ? 'single' : airClass(g); }
   function towerSet(c) { return cfg.size === 'mid' ? (c === 'single' ? [1, 2, 4] : c === 'triple' ? [1] : [1, 2]) : (c === 'single' ? (cpuOf().single ? [1, 2, 4, 7] : [1, 2, 4]) : c === 'triple' ? [1, 2] : [1, 2, 4]); }
@@ -106,6 +109,7 @@ window.YJ = (function () {
   // GPU 커스텀 수냉 강제 - 공냉 카드가 물리적 · 열적으로 들어가지 않는 구성
   function forceReason() {
     var g = gpuOf(); if (!g || !cfg) return '';
+    if (w2u(g)) return g.name + '은(는) 2U에서 1슬롯 워터블록(Alphacool ES)으로 눕혀 장착하므로 커스텀 수냉만 가능합니다';
     if (S.grp === 'bare' && consumerGpu() && cfg.size === 'u2') return g.name + '은(는) 3슬롯 공냉 카드라 2U GPU 칸에 들어가지 않습니다';
     if (S.grp === 'bare' && consumerGpu() && cfg.count >= 6) return g.name + ' ' + cfg.count + '장은 3슬롯 공냉 쿨러가 2슬롯 간격 GPU 칸에 들어가지 않습니다';
     if (S.grp !== 'bare' && cfg.size !== 'd2' && g.es1 && cfg.count > airMax()) return g.name + ' ' + cfg.count + '장은 공냉 카드 두께로는 슬롯이 부족해 1슬롯 워터블록(Alphacool ES)으로만 장착할 수 있습니다';
@@ -129,7 +133,7 @@ window.YJ = (function () {
   }
   var WARN_HEAD = '견적 구성에 따라 공간이 협소하여, 외부 쿨링 장치가 필요할 수 있습니다.';
   // GPU 4장 이상: 외장 라디에이터(Alphacool NexXxoS XT45 Nova 1080 + 팬박스) 필수
-  function novaReq() { return cfg && cfg.count >= 4; }
+  function novaReq() { return cfg && (cfg.count >= 4 || w2u(gpuOf())); } // 2U 워터블록 GPU: 내장 4 × 80mm 라디에이터로는 부족
   var NOVA_HEAD = 'GPU 4장 이상 구성은 외장 라디에이터가 필수입니다';
   function novaHTML() { return novaReq() ? '<div class="warn nova" role="note"><b>' + NOVA_HEAD + '</b><p>Alphacool NexXxoS XT45 Full Copper 1080mm Nova 라디에이터(378 × 360 × 46.5mm, 120mm 팬 9개)와 전용 팬박스(374 × 395 × 87mm)를 서버 외부에 함께 구성합니다. 3D에서 서버 왼쪽 옆에 함께 표시되며, 마지막 확인 단계에서는 실제 제품 외관으로 보여 줍니다.</p></div>' : ''; }
   function warnHTML(full) { var t = novaReq() ? [] : thermal(); if (!t.length) return novaHTML(); return '<div class="warn" role="note"><b>' + WARN_HEAD + '</b>' + (full ? '<ul>' + t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><p>외장 라디에이터 · 칠러(CDU) 등 외부 냉각 장치를 함께 구성하거나, GPU 수량 · 모델 또는 규격을 조정하면 내부 냉각만으로 운영할 수 있습니다. 실제 필요 여부는 사용 환경에 따라 달라지며, 담당 엔지니어가 견적 시 확인해 안내합니다.</p>' : '') + '</div>'; }
@@ -178,7 +182,7 @@ window.YJ = (function () {
     if (!gpuOf() || !okForm(gpuOf())) cfg.gpu = S.grp !== 'bare' ? 'pro6000' : 'pro6000se';
     if (!cpuOf() || !okForm(cpuOf())) cfg.cpu = S.grp !== 'bare' ? 'tr9995' : 'x6767p';
     if (cpuOf().single) cfg.sockets = 1;
-    if (cfg.size === 'd2') { if (!gpuOf().slim && gpuOf().look !== 'lp') cfg.gpu = 'pro4000'; if (cfg.gpuCool === 'aio' || gpuOf().look === 'lp') cfg.gpuCool = 'air'; }
+    if (cfg.size === 'd2') { if (!gpuOf().slim && gpuOf().look !== 'lp' && !w2u(gpuOf())) cfg.gpu = 'pro4000'; if (cfg.gpuCool === 'aio' || gpuOf().look === 'lp') cfg.gpuCool = 'air'; }
     var cs = countSet(); if (cs.indexOf(cfg.count) < 0) cfg.count = cs.filter(function (n) { return n <= cfg.count; }).pop() || cs[cs.length - 1]; if (!okForm(netOf())) cfg.net = '100g'; if (netOf().cards > freeSlots()) cfg.net = '10g'; if (!okForm(osOf())) cfg.os = 'ubuntu';
     if (!cfg.hddM || (cfg.hddM === 'none' && cfg.hdd)) cfg.hddM = cfg.hdd ? 'h24' : 'none';
     if (forceReason()) cfg.gpuCool = 'custom';
@@ -203,7 +207,7 @@ window.YJ = (function () {
     var sizes = Object.keys(SIZES).filter(function (k) { return SIZES[k].grp === form; }), h = '', all = [];
     var grp0 = grp; grp = function (n, title, hint, body) { all.push(grp0(n, title, hint, body)); return ''; };
     h += grp('01', '규격', S.form === 'rack' ? '19인치 랙 표준' : '', chips('size', sizes.map(function (k) { var s = SIZES[k]; return { v: k, b: s.label, s: k === 'd2' ? 'Alphacool ES 2U 기준' : k === 'd4' ? 'Alphacool ES 4U 기준' : s.form === 'rack' ? '높이 ' + s.h + 'mm' : s.h + 'mm 높이' }; }), sizes.length));
-    h += grp('02', 'GPU', '최대 ' + countSet()[countSet().length - 1] + '장', famChips('gpu', GPUS.filter(okF), function (g) { return cfg.size === 'd2' && !g.slim && g.look !== 'lp' ? '2U는 1슬롯 · 로우프로파일 카드만 장착 가능' : ''; }, 'count') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">이 구성은 GPU 커스텀 수냉(1슬롯 워터블록)으로만 구성할 수 있습니다 · ' + forceReason() + '. 쿨링 단계에서 자동으로 커스텀 수냉이 적용됩니다</p>' : '') + '<p class="sub-h">' + (gpuOf().es1 && S.grp !== 'bare' && cfg.size !== 'd2' ? '공냉 기준 최대 ' + airMax() + '장 · 그 이상은 GPU 커스텀 수냉(Alphacool ES 1슬롯 워터블록)으로 장착합니다' : slotClass(gpuOf()) === 'triple' ? 'RTX 4090은 3슬롯 두께라 장착 수가 제한됩니다' : slotClass(gpuOf()) === 'single' ? ((S.form === 'tower' && cfg.size === 'full') || S.grp === 'diy' ? (cpuOf().single ? '싱글 슬롯 카드는 PCIe 5.0 x16 슬롯 7개짜리 워크스테이션 보드(ASUS Pro WS WRX90E-SAGE SE 등, SSI-EEB)에서 최대 7장까지 장착할 수 있습니다' : '7장 구성은 Threadripper PRO · Xeon W 워크스테이션 보드에서만 가능합니다. 서버 CPU 보드는 최대 4장입니다') : '싱글 슬롯 카드라 더 많이 장착할 수 있습니다') : '2슬롯 FHFL 카드 기준 최대 장착 수입니다') + '</p>' + warnHTML(true));
+    h += grp('02', 'GPU', '최대 ' + countSet()[countSet().length - 1] + '장', famChips('gpu', GPUS.filter(okF), function (g) { return cfg.size === 'd2' && !g.slim && g.look !== 'lp' && !w2u(g) ? '2U는 1슬롯 · 로우프로파일 카드 또는 1슬롯 워터블록 카드만 장착 가능' : ''; }, 'count') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">이 구성은 GPU 커스텀 수냉(1슬롯 워터블록)으로만 구성할 수 있습니다 · ' + forceReason() + '. 쿨링 단계에서 자동으로 커스텀 수냉이 적용됩니다</p>' : '') + '<p class="sub-h">' + (gpuOf().es1 && S.grp !== 'bare' && cfg.size !== 'd2' ? '공냉 기준 최대 ' + airMax() + '장 · 그 이상은 GPU 커스텀 수냉(Alphacool ES 1슬롯 워터블록)으로 장착합니다' : slotClass(gpuOf()) === 'triple' ? 'RTX 4090은 3슬롯 두께라 장착 수가 제한됩니다' : slotClass(gpuOf()) === 'single' ? ((S.form === 'tower' && cfg.size === 'full') || S.grp === 'diy' ? (cpuOf().single ? '싱글 슬롯 카드는 PCIe 5.0 x16 슬롯 7개짜리 워크스테이션 보드(ASUS Pro WS WRX90E-SAGE SE 등, SSI-EEB)에서 최대 7장까지 장착할 수 있습니다' : '7장 구성은 Threadripper PRO · Xeon W 워크스테이션 보드에서만 가능합니다. 서버 CPU 보드는 최대 4장입니다') : '싱글 슬롯 카드라 더 많이 장착할 수 있습니다') : '2슬롯 FHFL 카드 기준 최대 장착 수입니다') + '</p>' + note2u() + warnHTML(true));
     var cpuH = famChips('cpu', CPUS.filter(okF), function (c) { return S.grp !== 'bare' && cfg.count > 4 && !c.single ? 'GPU ' + cfg.count + '장 구성 미지원' : ''; }, 'sockets'), cc = cpuOf();
     if (S.grp !== 'bare' && cfg.count > 4) cpuH = '<p class="sub-h" style="color:#c2410c">GPU ' + cfg.count + '장 구성은 PCIe x16 슬롯 7개짜리 워크스테이션 보드가 필요해 Threadripper PRO · Xeon W만 선택할 수 있습니다. 서버 CPU를 쓰려면 GPU 단계에서 4장 이하로 줄여 주세요.</p>' + cpuH;
     cpuH += ''
@@ -217,7 +221,7 @@ window.YJ = (function () {
     h += grp('06', '네트워크', '서버 간 · 스토리지 연결', chips('net', NETS.filter(okF).map(function (n) { var no = n.cards > freeSlots(); return { v: n.id, b: n.name, s: no ? '남는 PCIe 슬롯 없음' : n.sub, dis: no }; }), 1, true)
       + (S.grp !== 'bare' && freeSlots() < 1 ? '<p class="sub-h" style="color:#c2410c">' + (cfg.size === 'd2' && gpuOf().look !== 'lp' ? '2U에서 1슬롯 GPU를 쓰면 90° 라이저 패널이 확장 슬롯을 모두 사용해' : 'GPU ' + cfg.count + '장이 PCIe 슬롯을 모두 사용해') + ' 추가 네트워크 카드를 장착할 수 없습니다. 온보드 10GbE를 사용하거나, GPU 단계에서 수량을 줄이면 선택할 수 있습니다.</p>' : ''));
     var COOLS = [{ v: 'air', b: '공냉', s: '방열판 + 고정압 팬' }, { v: 'aio', b: '일체형 수냉', s: '기성 일체형(AIO) 제품 구성' }, { v: 'custom', b: '커스텀 수냉', s: '워터 블록 기반 커스텀 설계' }];
-    var coolH = '<p class="sub-h fam">CPU 쿨링</p>' + chips('cpuCool', COOLS, 1, true) + '<p class="sub-h fam">GPU 쿨링</p>' + (!forceReason() && cfg.size === 'd2' ? '<p class="sub-h">' + (gpuOf().look === 'lp' ? '로우프로파일 ' + esc(gpuOf().name) + '은(는) 2U 높이 제한으로 공냉만 지원합니다' : '2U는 높이 제한으로 GPU 일체형 수냉을 지원하지 않습니다') + '</p>' : '') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">GPU 커스텀 수냉 필수 · ' + forceReason() + '</p>' : '') + chips('gpuCool', COOLS.map(function (o) { return forceReason() && o.v !== 'custom' ? { v: o.v, b: o.b, dis: true } : cfg.size === 'd2' && (o.v === 'aio' || (gpuOf().look === 'lp' && o.v !== 'air')) ? { v: o.v, b: o.b, s: '2U 높이 제한으로 선택 불가', dis: true } : o; }), 1, true)
+    var coolH = note2u() + '<p class="sub-h fam">CPU 쿨링</p>' + chips('cpuCool', COOLS, 1, true) + '<p class="sub-h fam">GPU 쿨링</p>' + (!forceReason() && cfg.size === 'd2' ? '<p class="sub-h">' + (gpuOf().look === 'lp' ? '로우프로파일 ' + esc(gpuOf().name) + '은(는) 2U 높이 제한으로 공냉만 지원합니다' : '2U는 높이 제한으로 GPU 일체형 수냉을 지원하지 않습니다') + '</p>' : '') + (forceReason() ? '<p class="sub-h" style="color:#2a2fa8;font-weight:700">GPU 커스텀 수냉 필수 · ' + forceReason() + '</p>' : '') + chips('gpuCool', COOLS.map(function (o) { return forceReason() && o.v !== 'custom' ? { v: o.v, b: o.b, dis: true } : cfg.size === 'd2' && (o.v === 'aio' || (gpuOf().look === 'lp' && o.v !== 'air')) ? { v: o.v, b: o.b, s: '2U 높이 제한으로 선택 불가', dis: true } : o; }), 1, true)
       + '<p class="sub-h">일체형 수냉은 펌프 · 라디에이터가 하나로 된 기성 제품이고, 커스텀 수냉은 워터 블록 · 리저버 · 하드 튜빙으로 YJMOD가 직접 설계하는 시스템입니다</p>';
     h += grp('07', '쿨링', 'CPU · GPU 각각 선택', coolH + warnHTML(true));
     var svc = '<p class="sub-h">운영체제 사전 설치</p>' + chips('os', OSES.filter(okF).map(function (o) { return { v: o.id, b: o.name, s: o.sub || '' }; }), 1, true)
@@ -310,7 +314,7 @@ window.YJ = (function () {
   function coolText() { return 'CPU ' + COOL_N[cfg.cpuCool] + ' · GPU ' + COOL_N[cfg.gpuCool]; }
   function specRows() {
     var g = gpuOf(), c = cpuOf(), d = diskOf();
-    return [['형태', (S.form === 'tower' ? '타워형 · ' : S.grp === 'diy' ? '랙마운트 (조립형) · ' : '랙마운트 (베어본) · ') + S.label], ['외형 규격', wmm() + ' × ' + S.h + ' × ' + S.d + ' mm'], ['GPU', g.name + ' (' + g.sub + ') × ' + cfg.count], ['CPU', c.name + ' (' + c.sub + ') × ' + cfg.sockets], ['메모리', (cfg.ram >= 1024 ? cfg.ram / 1024 + 'TB' : cfg.ram + 'GB') + ' DDR5 ECC'], ['스토리지', 'NVMe U.2 ' + d.tb + 'TB (' + d.n + '개)' + (cfg.hdd ? ' + HDD ' + cfg.hdd * hddTB() + 'TB (' + cfg.hdd + '개)' : '') + ' + 부팅 1TB'], ['네트워크', netOf().name + (netOf().cards ? ' (' + netOf().sub + ')' : ' (온보드)')], ['쿨링', coolText() + (forceReason() ? ' (GPU 커스텀 수냉 필수)' : '') + (novaReq() ? ' · 외장 라디에이터(Nova 1080) 필수' : '') + (!novaReq() && thermal().length ? ' · 외부 쿨링 장치가 필요할 수 있음' : '')], ['운영체제', osOf().name], ['보증', WARRS.filter(function (w) { return w.id === cfg.warr; })[0].name]].concat(S.form === 'rack' ? [['랙 설치', cfg.rail === 'yes' ? '슬라이드 레일 포함' : '레일 없음']] : []);
+    return [['형태', (S.form === 'tower' ? '타워형 · ' : S.grp === 'diy' ? '랙마운트 (조립형) · ' : '랙마운트 (베어본) · ') + S.label], ['외형 규격', wmm() + ' × ' + S.h + ' × ' + S.d + ' mm'], ['GPU', g.name + ' (' + g.sub + ') × ' + cfg.count], ['CPU', c.name + ' (' + c.sub + ') × ' + cfg.sockets], ['메모리', (cfg.ram >= 1024 ? cfg.ram / 1024 + 'TB' : cfg.ram + 'GB') + ' DDR5 ECC'], ['스토리지', 'NVMe U.2 ' + d.tb + 'TB (' + d.n + '개)' + (cfg.hdd ? ' + HDD ' + cfg.hdd * hddTB() + 'TB (' + cfg.hdd + '개)' : '') + ' + 부팅 1TB'], ['네트워크', netOf().name + (netOf().cards ? ' (' + netOf().sub + ')' : ' (온보드)')], ['쿨링', coolText() + (forceReason() ? ' (GPU 커스텀 수냉 필수)' : '') + (novaReq() ? ' · 외장 라디에이터(Nova 1080) 필수' : '') + (note2u() ? ' · 열 처리량 개선을 위해 부품이 변경될 수 있음' : '') + (!novaReq() && thermal().length ? ' · 외부 쿨링 장치가 필요할 수 있음' : '')], ['운영체제', osOf().name], ['보증', WARRS.filter(function (w) { return w.id === cfg.warr; })[0].name]].concat(S.form === 'rack' ? [['랙 설치', cfg.rail === 'yes' ? '슬라이드 레일 포함' : '레일 없음']] : []);
   }
   function recommend() {
     var w = wc();
