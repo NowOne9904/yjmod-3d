@@ -134,8 +134,9 @@ window.YJ = (function () {
   var WARN_HEAD = '견적 구성에 따라 공간이 협소하여, 외부 쿨링 장치가 필요할 수 있습니다.';
   // GPU 4장 이상: 외장 라디에이터(Alphacool NexXxoS XT45 Nova 1080 + 팬박스) 필수
   function novaReq() { return cfg && (cfg.count >= 4 || w2u(gpuOf())); } // 2U 워터블록 GPU: 내장 4 × 80mm 라디에이터로는 부족
-  var NOVA_HEAD = 'GPU 4장 이상 구성은 외장 라디에이터가 필수입니다';
-  function novaHTML() { return novaReq() ? '<div class="warn nova" role="note"><b>' + NOVA_HEAD + '</b><p>Alphacool NexXxoS XT45 Full Copper 1080mm Nova 라디에이터(378 × 360 × 46.5mm, 120mm 팬 9개)와 전용 팬박스(374 × 395 × 87mm)를 서버 외부에 함께 구성합니다. 3D에서 서버 왼쪽 옆에 함께 표시되며, 마지막 확인 단계에서는 실제 제품 외관으로 보여 줍니다.</p></div>' : ''; }
+  var NOVA_HEAD = 'GPU 4장 이상 구성은 외장 라디에이터가 필수입니다', NOVA_HEAD2U = '2U 워터블록 GPU 구성은 외장 라디에이터가 필수입니다';
+  function novaHead() { return cfg.count < 4 && w2u(gpuOf()) ? NOVA_HEAD2U : NOVA_HEAD; }
+  function novaHTML() { return novaReq() ? '<div class="warn nova" role="note"><b>' + novaHead() + '</b><p>Alphacool NexXxoS XT45 Full Copper 1080mm Nova 라디에이터(378 × 360 × 46.5mm, 120mm 팬 9개)와 전용 팬박스(374 × 395 × 87mm)를 서버 외부에 함께 구성합니다. 3D에서 서버 왼쪽 옆에 함께 표시되며, 마지막 확인 단계에서는 실제 제품 외관으로 보여 줍니다.</p></div>' : ''; }
   function warnHTML(full) { var t = novaReq() ? [] : thermal(); if (!t.length) return novaHTML(); return '<div class="warn" role="note"><b>' + WARN_HEAD + '</b>' + (full ? '<ul>' + t.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul><p>외장 라디에이터 · 칠러(CDU) 등 외부 냉각 장치를 함께 구성하거나, GPU 수량 · 모델 또는 규격을 조정하면 내부 냉각만으로 운영할 수 있습니다. 실제 필요 여부는 사용 환경에 따라 달라지며, 담당 엔지니어가 견적 시 확인해 안내합니다.</p>' : '') + '</div>'; }
   // 타워 PCIe 슬롯(7개) 중 GPU가 차지하는 칸: 2슬롯 카드는 2칸, 1슬롯은 1칸
   function freeSlots() {
@@ -305,7 +306,7 @@ window.YJ = (function () {
     renderOpts(); $('opts').scrollTop = st; redraw(k === 'size', DROP[k]);
   });
   function summary() {
-    var wb = $('warnBar'), nv = novaReq(), t = nv ? [] : thermal(); wb.hidden = !t.length && !nv; wb.innerHTML = nv ? '<b>' + NOVA_HEAD + '</b>' : t.length ? '<b>' + WARN_HEAD + '</b>' : ''; $('extBadge').hidden = !t.length; $('novaBadge').hidden = !nv;
+    var wb = $('warnBar'), nv = novaReq(), t = nv ? [] : thermal(); wb.hidden = !t.length && !nv; wb.innerHTML = nv ? '<b>' + novaHead() + '</b>' : t.length ? '<b>' + WARN_HEAD + '</b>' : ''; $('extBadge').hidden = !t.length; $('novaBadge').hidden = !nv;
     var g = gpuOf(), c = cpuOf(), d = diskOf();
     $('kVram').innerHTML = (g.vram * cfg.count).toLocaleString() + '<em>GB</em>';
     $('kDisk').innerHTML = +(d.tb + cfg.hdd * hddTB()).toFixed(2) + '<em>TB</em>';
