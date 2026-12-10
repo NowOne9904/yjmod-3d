@@ -3080,8 +3080,8 @@
     const SLOTS = !U2 && real && real.parts && cfg.size === 'd4' ? [{ x: -1.975, y: 0.65 }, { x: 1.975, y: 0.65 }] : [];
     if (w !== 'none') {
       const res = U2
-          ? // 2U: 팬 벽 앞 빈 바닥(팬 벽과 전면 베이 사이). 포트 면은 오른쪽(+x) 팬 벽 옆 통로를 향함
-            reservoir(-0.2, 0.02, fzw + 0.95, 0.3, 'in')
+          ? // 2U: 팬 벽 앞 빈 바닥(팬 브래킷 앞 플랜지 z fzw+0.7 뒤로 겹치지 않게, 전면 베이 사이). 포트 면은 오른쪽(+x) 팬 벽 옆 통로를 향함
+            reservoir(-0.2, 0.02, fzw + 1.12, 0.3, 'in')
           : U === 4
             ? reservoir(0, 0.02, fzw + 1.2, Math.min(1.0, H - 0.6), 'back')
             : reservoir(-W / 2 + 0.45, 0.02, zb1 + 0.45, Math.min(1.0, H - 0.6), 'back'),
