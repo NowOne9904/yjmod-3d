@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/configurator.css?v=20261214j">
+  <link rel="stylesheet" href="css/configurator.css?v=20261214k">
 <style>.cats .hl{display:inline-flex;align-items:center;height:var(--head,72px);color:var(--on-dark-2,#d2d2d7);text-decoration:none;font-size:15px;font-weight:500}.cats .hl:hover{color:#fff}.menu-btn.hl-m{text-decoration:none}.qtxt{width:100%;min-height:150px;margin-top:14px;padding:12px;border:1px solid #e2e2e7;border-radius:12px;font:13px/1.6 monospace;color:#1d1d1f;background:#f7f8fb;resize:vertical}.qbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.qbtns a,.qbtns button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #e2e2e7;background:#fff;color:#1d1d1f;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}.qbtns .pri{background:#3cadd4;border-color:#3cadd4;color:#fff}</style>
 <style id="mallnav">#gnb .site{background:rgba(6,6,6,.92);border-bottom:0}#gnb .site>.wrap{max-width:none;padding-left:max(36px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}#gnb .logo.mall{background:none!important;width:auto;height:auto}#gnb .logo.mall img{display:block;height:36px;width:auto}#gnb .main-nav{justify-content:flex-end}#gnb .cats.mall{display:flex;gap:0;margin:0;padding:0;list-style:none}#gnb .cats.mall>li{position:relative}#gnb .cats.mall .hl{display:flex;align-items:center;height:var(--head);padding:0 35px;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px;font-weight:500;color:#f3f3f3;white-space:nowrap;text-decoration:none;cursor:pointer;outline:0;position:relative}#gnb .cats.mall .hl::after{content:"";position:absolute;left:35px;bottom:calc(50% - 16px);height:3px;width:0;background:#ccc;transition:width .5s}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 70px)}#gnb .cats.mall>li.on .hl::after{background:#3cadd4}#gnb .mdrop{display:none;position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;background:rgba(68,68,68,.94);z-index:60}#gnb .cats.mall>li:hover .mdrop,#gnb .cats.mall>li:focus-within .mdrop{display:block}#gnb .mdrop a{display:flex;align-items:center;gap:10px;padding:14px 22px;white-space:nowrap;color:#f3f3f3;text-decoration:none;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px}#gnb .mdrop a:hover,#gnb .mdrop a[aria-current]{background:#444}#gnb .mdrop b{display:block;font-weight:500}#gnb .mdrop small{display:block;min-width:200px;max-width:300px;margin-top:2px;white-space:normal;word-break:keep-all;font-size:12px;color:#b9b9b9}#gnb .mdrop a[aria-current] b{color:#7fd3ee}#gnb .mmob{display:none;position:relative}#gnb .mmob summary{list-style:none;cursor:pointer}#gnb .mmob summary::-webkit-details-marker{display:none}#gnb .mpanel{position:fixed;left:0;right:0;top:var(--head);max-height:calc(100svh - var(--head));overflow:auto;background:rgba(6,6,6,.95);padding:0 0 24px;z-index:70}#gnb .mpanel .ml,#gnb .mpanel summary{display:block;padding:17px max(20px,env(safe-area-inset-left));background:#333;border-bottom:1px solid #666;color:#f3f3f3;font-size:14px;text-decoration:none}#gnb .mpanel ul{list-style:none;margin:0;padding:0;background:#444}#gnb .mpanel ul a{display:block;padding:15px 15px 15px 30px;color:#f3f3f3;text-decoration:none}#gnb .mpanel ul b{font-size:14px;font-weight:500}#gnb .mpanel ul small{display:block;font-size:12px;color:#b9b9b9}@media (max-width:1439px){#gnb .cats.mall .hl{padding:0 22px}#gnb .cats.mall .hl::after{left:22px}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 44px)}}@media (max-width:1000px){#gnb .main-nav{display:none}#gnb .mmob{display:block}#gnb .mmob .menu-btn{display:inline-flex;align-items:center}#gnb .actions{margin-left:auto}}</style>
 </head>
@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261214j"></script>
+<script src="js/configurator.js?v=20261214k"></script>
 
 
 <script type="importmap">
@@ -359,6 +359,13 @@
     // mz33: GIGABYTE MZ33-AR1(SP5 싱글, 305 × 330mm), x14: Supermicro X14SBI-TF(LGA4710 싱글, 312 × 267mm)
     mz33: { url: 'models/gigabyte-mz33-ar1.glb', raw: true },
     x14: { url: 'models/supermicro-x14sbi-tf.glb', raw: true },
+    // x14h: Supermicro X14SBH-AP(LGA7529 싱글, 330.2 × 327.4mm), wrx: ASUS Pro WS WRX90E-SAGE SE(sTR5, 330 × 306mm). 원점 = 보드 중앙, 후면 I/O가 -z
+    x14h: { url: 'models/supermicro-x14sbh-ap.glb', raw: true },
+    wrx: { url: 'models/asus-wrx90e-sage-se.glb', raw: true },
+    // dyn7529: Dynatron CP-7529(LGA7529 1U 콜드플레이트, BR1A 장착). 원점 = CPU 접촉면 중심, 긴 변이 z, 엘보 바브 2개가 ±z 수평
+    dyn7529: { url: 'models/dynatron-cp-7529.glb', raw: true },
+    // ekStr: EK-Pro CPU WB sTR(sTR5). 원점 = IHS 접촉면 중심, G1/4 포트 위쪽(+y), INLET 중앙 · OUTLET A 사용(B는 마개)
+    ekStr: { url: 'models/ek-pro-cpu-wb-str.glb', raw: true },
     // ssdU2: Samsung PM1743 U.2(15mm). bay() 캐리어 안: 두께 x, 폭 y, 길이 z -0.02 ~ -1.02(U.2 단자 -z)
     ssdU2: { url: 'models/samsung-pm1743-u2.glb', raw: true },
     // hddX18: Seagate Exos X18 16TB(ST16000NM000J). hdd() 로컬: 폭 x, 높이 y(-0.14 ~ 0.12), 길이 z 0 ~ -1.47(SATA -z)
@@ -1318,9 +1325,32 @@
     B(0.012, 0.1, 0.1, M.chip, -0.045, 0.2, 0.5, P);
     for (let i = 0; i < 5; i++) B(0.15, 0.01, 0.01, M.black, 0, -0.25 + i * 0.02, -len / 2 - 0.012, P);
   }
-  // ES Jet 1U 소켓 호환: Xeon 6 6700P(LGA4710) · Xeon W-3500(LGA4677) · EPYC 9005(SP5). 6900P(LGA7529) · TR PRO(sTR5)는 미지원 → 기존 형상
+  // ES Jet 1U 소켓 호환: Xeon 6 6700P(LGA4710) · Xeon W-3500(LGA4677) · EPYC 9005(SP5). 6900P(LGA7529)는 Dynatron CP-7529, TR PRO(sTR5)는 EK-Pro sTR
   const ES_JET_CPU = new Set(['x6767p', 'w3595', 'e9965', 'e9755', 'e9655', 'e9555', 'e9355']);
   function cpuWater(P, o = {}) {
+    const cc = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' ? lastBuild[1].cpu : '',
+      real = !!(lastBuild && lastBuild[1].final);
+    // Xeon 6 6900P(LGA7529): Dynatron CP-7529 콜드플레이트, 바브가 앞뒤(±z)로 수평 → 측면 포트로 취급
+    const dg = /^x69/.test(cc) ? partGeo('dyn7529') : null;
+    if (dg) {
+      const Q = F(0, 0.046, 0, 0, o.ry || 0, 0, P);
+      addPart(dg, { copper: real ? M.novaFin : M.ptL, dark: real ? M.black : M.pt, metal: M.chrome }, Q);
+      return [
+        { p: wp(Q, 0.1145, 0.176, -0.361), d: wd(Q, 0, 0, -1), side: true },
+        { p: wp(Q, -0.1145, 0.176, 0.361), d: wd(Q, 0, 0, 1), side: true },
+      ];
+    }
+    // Threadripper PRO(sTR5): EK-Pro CPU WB sTR, 상향 G1/4 · [INLET(중앙), OUTLET A]
+    const eg = /^tr/.test(cc) ? partGeo('ekStr') : null;
+    if (eg) {
+      const Q = F(0, 0.046, 0, 0, o.ry || 0, 0, P),
+        up = wd(Q, 0, 1, 0);
+      addPart(eg, { nickel: M.chrome, steel: M.steel, metal: M.chrome, dark: real ? M.black : M.pt }, Q);
+      return [
+        { p: wp(Q, -0.005, 0.222, 0.004), d: up },
+        { p: wp(Q, -0.145, 0.222, 0.224), d: up },
+      ];
+    }
     // LGA4677(Xeon W-3500): 전용 ES Jet LGA4677 2U(13090), 상향 포트
     const j2 = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && lastBuild[1].cpu === 'w3595' ? partGeo('esJet2u') : null;
     if (j2) {
@@ -2928,11 +2958,12 @@
       zb1 = zb0 + bdep;
     // 실물 보드: EPYC 1소켓은 MZ33-AR1, Xeon 6 6700P(LGA4710) 1소켓은 X14SBI-TF. CPU · 메모리 · GPU 자리는 구성기 배치를 그대로 씀(예시 화면)
     // 예시 화면이라 소켓 수 · 세부 모델과 관계없이 Intel은 X14SBI-TF, AMD는 MZ33-AR1로 통일
-    const rbK = /^[xw]/.test(cfg.cpu) ? 'x14' : 'mz33',
+    // Xeon 6 6900P(LGA7529)는 X14SBH-AP, Threadripper PRO(sTR5)는 WRX90E-SAGE SE
+    const rbK = /^x69/.test(cfg.cpu) ? 'x14h' : /^tr/.test(cfg.cpu) ? 'wrx' : /^[xw]/.test(cfg.cpu) ? 'x14' : 'mz33',
       rb = rbK && partGeo(rbK);
     if (rb) {
-      const hw = rbK === 'mz33' ? [1.524, 1.651] : [1.562, 1.333];
-      addPart(rb, { pcb: M.pcb, gold: M.gold, metal: M.steel, alu: M.alu, white: M.white, led: M.led, chip: M.chip, dark: M.dark }, F(bxR - hw[0], 0.09, zb0 + hw[1]));
+      const hw = { mz33: [1.524, 1.651], x14: [1.562, 1.333], x14h: [1.651, 1.637], wrx: [1.53, 1.65] }[rbK];
+      addPart(rb, { pcb: M.pcb, gold: M.gold, metal: M.steel, alu: M.alu, white: M.white, led: M.led, chip: M.chip, dark: M.dark, copper: M.novaFin }, F(bxR - hw[0], 0.09, zb0 + hw[1]));
     } else B(bwid, 0.02, bdep, M.pcb, (bxL + bxR) / 2, 0.08, (zb0 + zb1) / 2);
     if (!rb) {
       const bc = (bxL + bxR) / 2,
