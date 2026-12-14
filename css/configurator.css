@@ -542,3 +542,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 /* 제품명: 휴대폰 · 태블릿 · 가로 터치 화면에서는 3D를 가리지 않게 작게 */
 @media (max-width: 1080px) { .stage-hd h2 { font-size: 26px !important; margin-top: 4px } .stage-hd .eyebrow { font-size: 11.5px } }
 @media (max-width: 640px) and (orientation: portrait) { .stage-hd h2 { font-size: 22px !important } }
+/* 수량 조절이 붙은 선택 항목: 줄 배치(rows)에서도 이름이 수량 버튼 밑에 가리지 않게 */
+.chips.rows .cw.has-st > .chip { padding-right: 152px; padding-top: 8px; padding-bottom: 8px }
+@media (max-width: 420px) { .chips.rows .cw.has-st > .chip { padding-right: 130px } }
+@media (max-width: 640px) and (orientation: portrait) { .chips.rows .cw.has-st > .chip { padding-right: 124px } }
