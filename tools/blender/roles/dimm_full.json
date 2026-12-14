@@ -1,0 +1,1 @@
+{"tris": 200000, "map": [[0, 0, 1, 0], [0, 1, 0, 5], [1, 0, 0, 0]], "roles": {"gold": ["Edge connector"], "white": ["label stock"], "pcb": ["Solder mask", "Traces"], "metal": ["Solder and tin"], "chip": ["Chip packages", "Label ink", "Ceramic"]}}

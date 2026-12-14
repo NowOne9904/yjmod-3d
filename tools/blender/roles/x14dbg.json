@@ -1,0 +1,1 @@
+{"tris": 30000, "map": [[1, 0, 0, 0], [0, 0, 1, 0], [0, -1, 0, 0]], "dropObj": ["^CPU[12]", "DIMM", "접점", "MH ·", "핀 열", "단자"], "roles": {"pcb": ["PCB"], "gold": ["금도금"], "metal": ["니켈", "도금강"], "alu": ["알루미늄"], "chip": ["에폭시"], "copper": ["구리"], "white": ["백색"]}, "default": "dark", "noBevel": true}
