@@ -477,3 +477,26 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
   .nav .cta:disabled .nb-go { display: none }
   .nav .cta:disabled .nb-need { display: inline }
 }
+/* 휴대폰: 꼭 클 필요 없는 버튼은 작게 (손가락으로 누르기에 충분한 36~44px 유지) */
+@media (max-width: 640px) and (orientation: portrait) {
+  .wiz { padding: 0 16px }
+  .wiz-tabs { margin: 10px -16px 0; padding: 0 16px 2px }
+  .wiz-tabs button { min-height: 30px; padding: 0 10px; font-size: 12px }
+  .opts { padding-top: 10px !important; padding-bottom: 10px !important }
+  .grp { padding: 14px 14px 16px }
+  .grp-h h3 { font-size: 16px }
+  .grp .guide { margin-top: 4px; font-size: 13px }
+  .chips { gap: 6px; margin-top: 10px }
+  .chip { min-height: 44px; padding: 7px 11px }
+  .chip b { font-size: 14px }
+  .chip small { font-size: 12px }
+  .chips.rows .chip { min-height: 42px; padding: 7px 14px }
+  .chips.rows .chip small { font-size: 12px }
+  .views { padding: 3px }
+  .views button { min-height: 30px; padding: 0 9px; font-size: 12.5px }
+  .pwr { min-height: 32px; font-size: 12px }
+  .pwr i { width: 24px; height: 24px }
+  .nav { grid-template-columns: 88px minmax(0, 1fr) }
+  .top .back { min-height: 34px; padding: 0 14px; font-size: 13px }
+  .nav .prev, .nav .cta { min-height: 44px; font-size: 15px }
+}
