@@ -409,7 +409,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 
 /* 휴대폰 사용성 (2026-12-14 2차): 3D 위에서도 세로로 밀면 페이지 스크롤(가로로 밀면 회전, 두 손가락은 확대),
    세로 휴대폰은 3D 화면을 위에 작게 고정해 옵션을 고르면서 바로 볼 수 있게 */
-@media (hover: none) and (max-width: 1080px) { #gl { touch-action: pan-y } }
+@media (hover: none) and (max-width: 1080px) and (orientation: landscape), (hover: none) and (min-width: 641px) and (max-width: 1080px) { #gl { touch-action: pan-y } }
 @media (max-width: 640px) and (orientation: portrait) {
   .stage { height: 34svh; min-height: 230px }
   .stage-hd { top: 12px; left: 16px; right: 16px }
@@ -448,3 +448,25 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
   .stage { top: calc(env(safe-area-inset-top, 0px) + var(--head)) }
 }
 @media (max-width: 640px) and (orientation: portrait) { .cfg:has(#warnBar:not([hidden])) .stage-hd .ext-badge { display: none } }
+
+/* ===== 세로 휴대폰: 지도 앱 방식 (2026-12-14 3차) =====
+   3D는 화면 전체, 옵션 · 이전 · 다음은 아래에서 끌어올리는 시트. 이전 휴대폰 규칙(3D 고정 등)을 덮어씀 */
+.sheet-grip { display: none }
+@media (max-width: 640px) and (orientation: portrait) {
+  body:has(#cfg:not([hidden])) { overflow: hidden }
+  .top { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--head)) }
+  .cfg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--head) + var(--bar)); left: 0; right: 0; bottom: 0; z-index: 40; height: auto; min-height: 0; display: block }
+  .stage { position: absolute; inset: 0; top: 0; height: auto; min-height: 0; z-index: 0 }
+  #gl { touch-action: none }
+  .stage-hd { top: 12px }
+  .stage-hd .ext-badge { display: none }
+  .views { top: 64px; bottom: auto; left: 12px; right: 12px; max-width: none; transform: none; justify-content: flex-start }
+  .panel { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; height: var(--sheet, 56%); border-left: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 30px rgba(0, 0, 0, .28); overflow: hidden; transition: height .22s ease-out }
+  .sheet-grip { display: grid; place-items: center; flex: none; width: 100%; height: 22px; padding: 0; border: 0; background: none; touch-action: none; cursor: grab }
+  .sheet-grip::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: #c4c6cf }
+  .wiz { padding-top: 0 }
+  .opts { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch }
+  .sum { position: static; box-shadow: 0 -1px 0 var(--line) }
+}
+@media (max-width: 640px) and (orientation: portrait) and (prefers-reduced-motion: reduce) { .panel { transition: none } }
+.cfg.sheet-drag .panel { transition: none }

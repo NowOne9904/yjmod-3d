@@ -418,5 +418,30 @@ window.YJ = (function () {
 
   var hsh = location.hash.replace('#', ''), hq = new URLSearchParams(hsh);
   if (hq.get('cfg') && loadShared(hq)) { /* 공유 링크로 연 구성 */ } else if (hsh === 'tower' || hsh === 'diy' || hsh === 'bare') start(hsh); else if (hsh === 'rack') start('bare'); else if (SIZES[hsh]) start(SIZES[hsh].grp, { size: hsh }); else showStep(1);
+  // 세로 휴대폰: 3D는 화면 전체, 옵션은 아래에서 끌어올리는 시트(지도 앱 방식). 시트 높이는 손잡이로 조절
+  (function sheetUI() {
+    var mq = window.matchMedia('(max-width: 640px) and (orientation: portrait)'), box = $('cfg'), pan = box && box.querySelector('.panel');
+    if (!pan) return;
+    var grip = document.createElement('button'); grip.type = 'button'; grip.className = 'sheet-grip'; grip.setAttribute('aria-label', '옵션 창 크기 조절');
+    pan.insertBefore(grip, pan.firstChild);
+    var SN = [0.34, 0.56, 0.9], cur = 1, last = 0, y0 = 0, h0 = 0, moved = false, drag = false;
+    function H() { return box.clientHeight || window.innerHeight; }
+    function set(px, refit) { last = px; box.style.setProperty('--sheet', Math.round(px) + 'px'); var t = three(); if (t && t.sheet) t.sheet(px, refit); }
+    function snap(i, refit) { cur = i; set(H() * SN[i], refit); grip.setAttribute('aria-expanded', i === 2 ? 'true' : 'false'); }
+    function apply() { if (mq.matches && !box.hidden) snap(cur, true); else { box.style.removeProperty('--sheet'); var t = three(); if (t && t.sheet) t.sheet(0, false); } }
+    grip.addEventListener('pointerdown', function (e) { if (!mq.matches) return; drag = true; moved = false; y0 = e.clientY; h0 = last || pan.getBoundingClientRect().height; box.classList.add('sheet-drag'); try { grip.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+    window.addEventListener('pointermove', function (e) { if (!drag) return; var dy = e.clientY - y0; if (Math.abs(dy) > 4) moved = true; if (moved) set(Math.max(H() * 0.2, Math.min(H() * 0.94, h0 - dy)), false); });
+    window.addEventListener('pointerup', function (e) {
+      if (!drag) return; drag = false; box.classList.remove('sheet-drag');
+      if (!moved) { snap(cur === 2 ? 1 : 2, false); return; }
+      var h = last / H(), best = 0; SN.forEach(function (f, i) { if (Math.abs(f - h) < Math.abs(SN[best] - h)) best = i; }); snap(best, false);
+    });
+    window.addEventListener('pointercancel', function () { if (drag) { drag = false; box.classList.remove('sheet-drag'); snap(cur, false); } });
+    if (mq.addEventListener) mq.addEventListener('change', apply); else mq.addListener(apply);
+    window.addEventListener('resize', function () { if (mq.matches && !box.hidden) snap(cur, false); });
+    new MutationObserver(apply).observe(box, { attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('yj3d-ready', apply); setTimeout(apply, 0); setInterval(function () { var t = three(); if (t && !t.__sheetDone && mq.matches && !box.hidden) { t.__sheetDone = true; apply(); } }, 500);
+  })();
+
   return { on3D: on3D, noGL: noGL, start: start, goStep: goStep, cfg: function () { return cfg; } };
 })();
