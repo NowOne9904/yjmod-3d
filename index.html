@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/configurator.css?v=20261214y">
+  <link rel="stylesheet" href="css/configurator.css?v=20261214z">
 <style>.cats .hl{display:inline-flex;align-items:center;height:var(--head,72px);color:var(--on-dark-2,#d2d2d7);text-decoration:none;font-size:15px;font-weight:500}.cats .hl:hover{color:#fff}.menu-btn.hl-m{text-decoration:none}.qtxt{width:100%;min-height:150px;margin-top:14px;padding:12px;border:1px solid #e2e2e7;border-radius:12px;font:13px/1.6 monospace;color:#1d1d1f;background:#f7f8fb;resize:vertical}.qbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.qbtns a,.qbtns button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #e2e2e7;background:#fff;color:#1d1d1f;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}.qbtns .pri{background:#3cadd4;border-color:#3cadd4;color:#fff}</style>
 <style id="mallnav">#gnb .site{background:rgba(6,6,6,.92);border-bottom:0}#gnb .site>.wrap{max-width:none;padding-left:max(36px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}#gnb .logo.mall{background:none!important;width:auto;height:auto}#gnb .logo.mall img{display:block;height:36px;width:auto}#gnb .main-nav{justify-content:flex-end}#gnb .cats.mall{display:flex;gap:0;margin:0;padding:0;list-style:none}#gnb .cats.mall>li{position:relative}#gnb .cats.mall .hl{display:flex;align-items:center;height:var(--head);padding:0 35px;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px;font-weight:500;color:#f3f3f3;white-space:nowrap;text-decoration:none;cursor:pointer;outline:0;position:relative}#gnb .cats.mall .hl::after{content:"";position:absolute;left:35px;bottom:calc(50% - 16px);height:3px;width:0;background:#ccc;transition:width .5s}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 70px)}#gnb .cats.mall>li.on .hl::after{background:#3cadd4}#gnb .mdrop{display:none;position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;background:rgba(68,68,68,.94);z-index:60}#gnb .cats.mall>li:hover .mdrop,#gnb .cats.mall>li:focus-within .mdrop{display:block}#gnb .mdrop a{display:flex;align-items:center;gap:10px;padding:14px 22px;white-space:nowrap;color:#f3f3f3;text-decoration:none;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px}#gnb .mdrop a:hover,#gnb .mdrop a[aria-current]{background:#444}#gnb .mdrop b{display:block;font-weight:500}#gnb .mdrop small{display:block;min-width:200px;max-width:300px;margin-top:2px;white-space:normal;word-break:keep-all;font-size:12px;color:#b9b9b9}#gnb .mdrop a[aria-current] b{color:#7fd3ee}#gnb .mmob{display:none;position:relative}#gnb .mmob summary{list-style:none;cursor:pointer}#gnb .mmob summary::-webkit-details-marker{display:none}#gnb .mpanel{position:fixed;left:0;right:0;top:var(--head);max-height:calc(100svh - var(--head));overflow:auto;background:rgba(6,6,6,.95);padding:0 0 24px;z-index:70}#gnb .mpanel .ml,#gnb .mpanel summary{display:block;padding:17px max(20px,env(safe-area-inset-left));background:#333;border-bottom:1px solid #666;color:#f3f3f3;font-size:14px;text-decoration:none}#gnb .mpanel ul{list-style:none;margin:0;padding:0;background:#444}#gnb .mpanel ul a{display:block;padding:15px 15px 15px 30px;color:#f3f3f3;text-decoration:none}#gnb .mpanel ul b{font-size:14px;font-weight:500}#gnb .mpanel ul small{display:block;font-size:12px;color:#b9b9b9}@media (max-width:1439px){#gnb .cats.mall .hl{padding:0 22px}#gnb .cats.mall .hl::after{left:22px}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 44px)}}@media (max-width:1000px){#gnb .main-nav{display:none}#gnb .mmob{display:block}#gnb .mmob .menu-btn{display:inline-flex;align-items:center}#gnb .actions{margin-left:auto}}</style>
 </head>
@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261214y"></script>
+<script src="js/configurator.js?v=20261214z"></script>
 
 
 <script type="importmap">
@@ -422,6 +422,8 @@
       let waited = 0;
       const pre = () => {
         const flying = (r) => r.busy && !r.geo && !r.fail;
+        // 고객이 화면을 돌리는 중이면 미리 받기(모델 해석은 메인 스레드에서 50 ~ 250ms 걸림)를 멈춰 드래그가 끊기지 않게
+        if (performance.now() - uiAt < 1200) return setTimeout(pre, 400);
         if ((Object.values(PART).some(flying) || Object.values(REAL).some(flying) || flying(NOVA)) && waited < 60) {
           waited++;
           return setTimeout(pre, 250);
@@ -437,6 +439,23 @@
       };
       'requestIdleCallback' in window ? requestIdleCallback(pre, { timeout: 3000 }) : setTimeout(pre, 1500);
     }
+  }
+  // x 반전 복사본: 위치 · 노멀 x를 뒤집고 삼각형 감김 순서도 뒤집음(비인덱스 형상)
+  function mirrorGeo(g) {
+    const m = g.clone();
+    m.scale(-1, 1, 1);
+    for (const at of Object.values(m.attributes)) {
+      const a = at.array,
+        n = at.itemSize;
+      for (let i = 0; i < at.count; i += 3)
+        for (let j = 0; j < n; j++) {
+          const t = a[(i + 1) * n + j];
+          a[(i + 1) * n + j] = a[(i + 2) * n + j];
+          a[(i + 2) * n + j] = t;
+        }
+    }
+    m.computeBoundingSphere();
+    return m;
   }
   function partGeo(key) {
     const r = PART[key];
@@ -478,28 +497,24 @@
         // 원점: 바닥 중앙. n = 원본 방향, m = x 반전(좌우 대칭 배치용, 삼각형 감김 순서도 뒤집음)
         const c = box.getCenter(V(0, 0, 0)),
           off = r.raw ? V(0, 0, 0) : V(-c.x, r.center ? -c.y : -box.min.y, -c.z),
-          geo = { n: {}, m: {}, h: box.max.y - box.min.y, ports: {} };
+          geo = { n: {}, h: box.max.y - box.min.y, ports: {} };
+        // 성능: 각진 모서리 노멀 계산은 원본(n)에만 하고, 좌우 반전(m)은 처음 쓸 때 n을 뒤집어 만듦(미리 받기 중 끊김 절반으로)
         for (const [k, g0] of Object.entries(raw)) {
           g0.translate(off.x, off.y, off.z);
-          const gm = g0.clone();
-          gm.scale(-1, 1, 1);
-          if (gm.index) {
-            const a = gm.index.array;
-            for (let i = 0; i < a.length; i += 3) {
-              const t = a[i + 1];
-              a[i + 1] = a[i + 2];
-              a[i + 2] = t;
-            }
-          }
-          for (const [s, g] of [
-            ['n', g0],
-            ['m', gm],
-          ]) {
-            const gg = toCreasedNormals(g, Math.PI / 6);
-            gg.computeBoundingSphere();
-            geo[s][k] = gg;
-          }
+          const gg = toCreasedNormals(g0, Math.PI / 6);
+          gg.computeBoundingSphere();
+          geo.n[k] = gg;
         }
+        let mir = null;
+        Object.defineProperty(geo, 'm', {
+          get() {
+            if (!mir) {
+              mir = {};
+              for (const [k, g] of Object.entries(geo.n)) mir[k] = mirrorGeo(g);
+            }
+            return mir;
+          },
+        });
         for (const [k, q] of Object.entries(r.ports || {})) geo.ports[k] = V(q[0] + off.x, q[1] + off.y, q[2] + off.z);
         r.geo = geo;
         if (lastBuild && r.need) window.YJ3D.build(...lastBuild);
@@ -623,7 +638,8 @@
   const mobile = matchMedia('(max-width: 760px)').matches;
   // dirty: 다시 그려야 함 · sceneDirty: 부품 · 표시 상태가 바뀌어 그림자도 다시 계산 · camDirty: 카메라만 바뀜(그림자 맵 재사용)
   let sceneDirty = true,
-    camDirty = false;
+    camDirty = false,
+    uiAt = 0; // 마지막으로 화면을 돌린 시각(그동안은 모델 미리 받기를 미룸)
   let renderer,
     scene,
     camera,
@@ -3874,6 +3890,10 @@
       });
       controls.addEventListener('change', () => {
         camDirty = true;
+        uiAt = performance.now();
+      });
+      controls.addEventListener('start', () => {
+        uiAt = performance.now();
       });
       // 스튜디오 조명: 소프트 그림자 키라이트 + 뉴트럴 림
       key = new THREE.DirectionalLight(0xffffff, 2.2);
