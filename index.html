@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/configurator.css?v=20261214s">
+  <link rel="stylesheet" href="css/configurator.css?v=20261214t">
 <style>.cats .hl{display:inline-flex;align-items:center;height:var(--head,72px);color:var(--on-dark-2,#d2d2d7);text-decoration:none;font-size:15px;font-weight:500}.cats .hl:hover{color:#fff}.menu-btn.hl-m{text-decoration:none}.qtxt{width:100%;min-height:150px;margin-top:14px;padding:12px;border:1px solid #e2e2e7;border-radius:12px;font:13px/1.6 monospace;color:#1d1d1f;background:#f7f8fb;resize:vertical}.qbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.qbtns a,.qbtns button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #e2e2e7;background:#fff;color:#1d1d1f;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}.qbtns .pri{background:#3cadd4;border-color:#3cadd4;color:#fff}</style>
 <style id="mallnav">#gnb .site{background:rgba(6,6,6,.92);border-bottom:0}#gnb .site>.wrap{max-width:none;padding-left:max(36px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}#gnb .logo.mall{background:none!important;width:auto;height:auto}#gnb .logo.mall img{display:block;height:36px;width:auto}#gnb .main-nav{justify-content:flex-end}#gnb .cats.mall{display:flex;gap:0;margin:0;padding:0;list-style:none}#gnb .cats.mall>li{position:relative}#gnb .cats.mall .hl{display:flex;align-items:center;height:var(--head);padding:0 35px;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px;font-weight:500;color:#f3f3f3;white-space:nowrap;text-decoration:none;cursor:pointer;outline:0;position:relative}#gnb .cats.mall .hl::after{content:"";position:absolute;left:35px;bottom:calc(50% - 16px);height:3px;width:0;background:#ccc;transition:width .5s}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 70px)}#gnb .cats.mall>li.on .hl::after{background:#3cadd4}#gnb .mdrop{display:none;position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;background:rgba(68,68,68,.94);z-index:60}#gnb .cats.mall>li:hover .mdrop,#gnb .cats.mall>li:focus-within .mdrop{display:block}#gnb .mdrop a{display:flex;align-items:center;gap:10px;padding:14px 22px;white-space:nowrap;color:#f3f3f3;text-decoration:none;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px}#gnb .mdrop a:hover,#gnb .mdrop a[aria-current]{background:#444}#gnb .mdrop b{display:block;font-weight:500}#gnb .mdrop small{display:block;min-width:200px;max-width:300px;margin-top:2px;white-space:normal;word-break:keep-all;font-size:12px;color:#b9b9b9}#gnb .mdrop a[aria-current] b{color:#7fd3ee}#gnb .mmob{display:none;position:relative}#gnb .mmob summary{list-style:none;cursor:pointer}#gnb .mmob summary::-webkit-details-marker{display:none}#gnb .mpanel{position:fixed;left:0;right:0;top:var(--head);max-height:calc(100svh - var(--head));overflow:auto;background:rgba(6,6,6,.95);padding:0 0 24px;z-index:70}#gnb .mpanel .ml,#gnb .mpanel summary{display:block;padding:17px max(20px,env(safe-area-inset-left));background:#333;border-bottom:1px solid #666;color:#f3f3f3;font-size:14px;text-decoration:none}#gnb .mpanel ul{list-style:none;margin:0;padding:0;background:#444}#gnb .mpanel ul a{display:block;padding:15px 15px 15px 30px;color:#f3f3f3;text-decoration:none}#gnb .mpanel ul b{font-size:14px;font-weight:500}#gnb .mpanel ul small{display:block;font-size:12px;color:#b9b9b9}@media (max-width:1439px){#gnb .cats.mall .hl{padding:0 22px}#gnb .cats.mall .hl::after{left:22px}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 44px)}}@media (max-width:1000px){#gnb .main-nav{display:none}#gnb .mmob{display:block}#gnb .mmob .menu-btn{display:inline-flex;align-items:center}#gnb .actions{margin-left:auto}}</style>
 </head>
@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261214s"></script>
+<script src="js/configurator.js?v=20261214t"></script>
 
 
 <script type="importmap">
@@ -812,9 +812,9 @@
     wd = (P, x, y, z) => V(x, y, z).transformDirection(P);
   function add(geo, mat, m) {
     if (m.elements.some((v) => !isFinite(v))) return;
-    const k = geo.id + ':' + mat.id + ':' + CAT;
+    const k = geo.id + ':' + mat.id + ':' + CAT + (LID ? ':lid' : '');
     let e = BAT.get(k);
-    if (!e) BAT.set(k, (e = { geo, mat, list: [], cat: CAT }));
+    if (!e) BAT.set(k, (e = { geo, mat, list: [], cat: CAT, lid: LID }));
     e.list.push(m);
   }
   function put(geo, mat, sx, sy, sz, x, y, z, P, rx = 0, ry = 0, rz = 0) {
@@ -843,6 +843,8 @@
   const C = (r, h, mat, x, y, z, P, rx, ry, rz) => put(G.cyl, mat, r, h, r, x, y, z, P, rx, ry, rz);
   const Cs = (r, h, mat, x, y, z, P, rx, ry, rz) => put(G.cylLo, mat, r, h, r, x, y, z, P, rx, ry, rz);
   const plane = (w, h, mat, x, y, z, P, rx, ry, rz) => put(G.plane, mat, w, h, 1, x, y, z, P, rx, ry, rz);
+  // LID = true 동안 그린 부품은 상판처럼 '내부' 보기에서 숨김(베어본 4U · 6U의 GPU 위 전원 모듈 → 아래 GPU 워터블럭이 보이게)
+  let LID = false;
   function flush() {
     BAT.forEach((e) => {
       const im = new THREE.InstancedMesh(e.geo, e.mat, e.list.length);
@@ -850,6 +852,10 @@
       im.computeBoundingSphere();
       im.renderOrder = e.mat.transparent ? 2 : 0;
       im.userData.cat = e.cat;
+      if (e.lid) {
+        im.userData.lid = true;
+        im.visible = lastView !== 'top';
+      }
       root.add(im);
     });
     BAT = new Map();
@@ -2047,6 +2053,7 @@
               th,
               water: wGpu,
               style,
+              es: true, // 커스텀 수냉이면 4U · 6U와 같은 실물 Alphacool ES 블록(눕혀 장착)
             }),
           ),
         );
@@ -2062,7 +2069,9 @@
       });
       B(W - 0.1, 0.04, 0.1, M.steel, 0, 0.14 + gh + 0.08, gz + len / 2 - 0.15);
       CAT = 'board';
+      LID = true;
       for (let i = 0; i < 4; i++) psu(F(W / 2 - 0.06 - 0.74 * i - 0.37, H - 0.24, -D / 2 + 0.95), 0.735, 0.39, 1.85, true);
+      LID = false;
       const iy = H - 0.24,
         iz = -D / 2 - 0.007;
       B(1.2, 0.34, 0.012, M.steel, -W / 2 + 0.75, iy, iz);
@@ -2136,16 +2145,20 @@
         ps.forEach(fitting);
         let A, Bq;
         if (U === 2) {
-          const side = (s) => ps.filter((q) => Math.sign(q.d.x) === s),
+          // 실물 ES 블록(포트가 카드 끝 +z)이면 좌 · 우 카드 묶음 앞에 세로 터미널 블록을 세워 위 · 아래 카드 포트 4개를 한 번에 받음
+          const esP = Math.abs(ps[0].d.z) > 0.5,
+            side = (s) => ps.filter((q) => Math.sign(esP ? q.p.x : q.d.x) === s),
             bar = (s) => {
               const l = side(s);
               if (!l.length) return null;
-              const bx = l[0].p.x + s * 0.2,
-                mz = (l[0].p.z + l[1].p.z) / 2;
-              B(0.2, 0.74, 0.3, M.black, bx, 0.475, mz);
-              B(0.08, 0.66, 0.12, M.coolant, bx, 0.475, mz);
-              B(0.22, 0.03, 0.32, M.chrome, bx, 0.1, mz);
-              B(0.22, 0.03, 0.32, M.chrome, bx, 0.85, mz);
+              const xs = l.map((q) => q.p.x),
+                w = esP ? Math.max(...xs) - Math.min(...xs) + 0.16 : 0.2,
+                bx = esP ? (Math.max(...xs) + Math.min(...xs)) / 2 : l[0].p.x + s * 0.2,
+                mz = esP ? l[0].p.z + 0.15 : (l[0].p.z + l[1].p.z) / 2;
+              B(w, 0.74, 0.3, M.black, bx, 0.475, mz);
+              B(esP ? w - 0.12 : 0.08, 0.66, 0.12, M.coolant, bx, 0.475, mz + (esP ? 0.1 : 0));
+              B(w + 0.02, 0.03, 0.32, M.chrome, bx, 0.1, mz);
+              B(w + 0.02, 0.03, 0.32, M.chrome, bx, 0.85, mz);
               return { bx, mz };
             };
           const r = bar(1),

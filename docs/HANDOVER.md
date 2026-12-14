@@ -108,7 +108,7 @@ git commit -m "변경 내용"
 git push origin claude/3d-real-parts
 git rev-parse HEAD   # 이 SHA로 미리보기 링크를 만듦
 ```
-- `index.html` 안의 캐시 무효화 문자열 `?v=20261214s`(CSS · JS 링크)을 바꿀 때마다 새 값으로 올립니다.
+- `index.html` 안의 캐시 무효화 문자열 `?v=20261214t`(CSS · JS 링크)을 바꿀 때마다 새 값으로 올립니다.
 - raw.githack은 처음 한 번 "Open the page" 안내가 뜹니다.
 
 ### 4.2 라이브 반영(승인 후)
@@ -245,6 +245,8 @@ git push --force-with-lease origin <이전 라이브 SHA>:YJMOD
 - ES Stream 1U(13726, LGA4677): 쓰지 않습니다. LGA4677은 ES Jet 2U(13090)로 통일되어 있습니다.
 - 듀얼 EPYC: 싱글과 같은 ES Jet 2U(10228)로 통일했습니다.
 - 베어본 듀얼 EPYC 보드: 지금 보드(코드로 그린 보드)를 유지합니다.
+
+- 베어본: 2U(카드를 눕혀 장착)도 4U · 6U와 같은 실물 ES GPU 블록을 쓰고, 좌 · 우 카드 묶음 앞의 세로 터미널 블록으로 묶습니다. 4U · 6U는 GPU 위의 전원 모듈을 '내부' 보기에서 상판처럼 숨겨(`LID`) 아래 워터블럭이 보이게 했습니다.
 
 ### 7.2 남은 일
 
