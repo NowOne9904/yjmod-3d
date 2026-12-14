@@ -500,3 +500,42 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
   .top .back { min-height: 34px; padding: 0 14px; font-size: 13px }
   .nav .prev, .nav .cta { min-height: 44px; font-size: 15px }
 }
+/* 가로로 넓은 터치 화면(펼친 폴더블 · 가로 휴대폰 · 작은 태블릿 가로): 3D 왼쪽 · 옵션 오른쪽을 한 화면에 고정.
+   페이지를 아래로 밀 필요가 없어 아이폰 홈 표시줄(하단 제스처 영역)과 부딪히지 않음 */
+@media (min-width: 641px) and (max-width: 1080px) and (orientation: landscape), (max-width: 640px) and (orientation: landscape) {
+  body:has(#cfg:not([hidden])) { overflow: hidden }
+  .top { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--head)) }
+  .cfg { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--head) + var(--bar)); left: 0; right: 0; bottom: 0; z-index: 40; height: auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(400px, 44vw) }
+  .stage { position: relative; top: auto; height: auto; min-height: 0 }
+  #gl { touch-action: none }
+  .stage-hd { left: max(20px, env(safe-area-inset-left, 0px)); top: 16px }
+  .stage-hd h2 { font-size: clamp(26px, 4vw, 40px) }
+  .stage-hd .dims, .stage-hd .disc { display: none }
+  .views { bottom: max(10px, env(safe-area-inset-bottom, 0px)) }
+  .panel { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-left: 1px solid var(--line) }
+  .wiz { padding: 12px max(16px, env(safe-area-inset-right, 0px)) 0 16px }
+  .wiz-tabs { margin: 10px -16px 0; padding: 0 16px 2px }
+  .opts { flex: 1 1 auto; min-height: 0; overflow-y: auto !important; overscroll-behavior: contain; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 12px 12px !important }
+  .sum { position: static; padding: 10px max(14px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) 14px; box-shadow: 0 -1px 0 var(--line) }
+  .sum .note { display: none }
+  .kpi { padding: 6px 10px } .kpi strong { font-size: 20px } .kpi span { font-size: 10.5px }
+  .nav .prev, .nav .cta { min-height: 44px; font-size: 15px }
+}
+@media (min-width: 641px) and (max-width: 1080px) and (orientation: landscape), (max-width: 640px) and (orientation: landscape) {
+  .cfg:not(.at-final) .kpis { display: none }
+  .need-hint { display: none !important }
+  .nav .cta:disabled .nb-go { display: none }
+  .nav .cta:disabled .nb-need { display: inline }
+  .sum .warn-bar { margin: 0 0 8px; padding: 6px 10px; font-size: 12px; line-height: 1.4 }
+  .sum .warn-bar b { font-size: 12px }
+  .cfg:has(#warnBar:not([hidden])) .stage-hd .ext-badge { display: none }
+  .nav { margin-top: 0; grid-template-columns: 88px minmax(0, 1fr) }
+  .chip { min-height: 44px; padding: 7px 11px } .chips.rows .chip { min-height: 42px; padding: 7px 14px }
+  .grp { padding: 14px 14px 16px } .grp-h h3 { font-size: 16px } .grp .guide { margin-top: 4px; font-size: 13px }
+}
+/* 키가 아주 낮은 가로 화면(가로 휴대폰): 단계 칩 줄은 숨기고 STEP 진행 막대만 */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 1080px) {
+  .wiz-tabs { display: none }
+  .wiz { padding-top: 8px }
+  .nav .prev, .nav .cta { min-height: 40px }
+}
