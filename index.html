@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/configurator.css?v=20261214o">
+  <link rel="stylesheet" href="css/configurator.css?v=20261214p">
 <style>.cats .hl{display:inline-flex;align-items:center;height:var(--head,72px);color:var(--on-dark-2,#d2d2d7);text-decoration:none;font-size:15px;font-weight:500}.cats .hl:hover{color:#fff}.menu-btn.hl-m{text-decoration:none}.qtxt{width:100%;min-height:150px;margin-top:14px;padding:12px;border:1px solid #e2e2e7;border-radius:12px;font:13px/1.6 monospace;color:#1d1d1f;background:#f7f8fb;resize:vertical}.qbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.qbtns a,.qbtns button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #e2e2e7;background:#fff;color:#1d1d1f;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}.qbtns .pri{background:#3cadd4;border-color:#3cadd4;color:#fff}</style>
 <style id="mallnav">#gnb .site{background:rgba(6,6,6,.92);border-bottom:0}#gnb .site>.wrap{max-width:none;padding-left:max(36px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}#gnb .logo.mall{background:none!important;width:auto;height:auto}#gnb .logo.mall img{display:block;height:36px;width:auto}#gnb .main-nav{justify-content:flex-end}#gnb .cats.mall{display:flex;gap:0;margin:0;padding:0;list-style:none}#gnb .cats.mall>li{position:relative}#gnb .cats.mall .hl{display:flex;align-items:center;height:var(--head);padding:0 35px;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px;font-weight:500;color:#f3f3f3;white-space:nowrap;text-decoration:none;cursor:pointer;outline:0;position:relative}#gnb .cats.mall .hl::after{content:"";position:absolute;left:35px;bottom:calc(50% - 16px);height:3px;width:0;background:#ccc;transition:width .5s}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 70px)}#gnb .cats.mall>li.on .hl::after{background:#3cadd4}#gnb .mdrop{display:none;position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;background:rgba(68,68,68,.94);z-index:60}#gnb .cats.mall>li:hover .mdrop,#gnb .cats.mall>li:focus-within .mdrop{display:block}#gnb .mdrop a{display:flex;align-items:center;gap:10px;padding:14px 22px;white-space:nowrap;color:#f3f3f3;text-decoration:none;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px}#gnb .mdrop a:hover,#gnb .mdrop a[aria-current]{background:#444}#gnb .mdrop b{display:block;font-weight:500}#gnb .mdrop small{display:block;min-width:200px;max-width:300px;margin-top:2px;white-space:normal;word-break:keep-all;font-size:12px;color:#b9b9b9}#gnb .mdrop a[aria-current] b{color:#7fd3ee}#gnb .mmob{display:none;position:relative}#gnb .mmob summary{list-style:none;cursor:pointer}#gnb .mmob summary::-webkit-details-marker{display:none}#gnb .mpanel{position:fixed;left:0;right:0;top:var(--head);max-height:calc(100svh - var(--head));overflow:auto;background:rgba(6,6,6,.95);padding:0 0 24px;z-index:70}#gnb .mpanel .ml,#gnb .mpanel summary{display:block;padding:17px max(20px,env(safe-area-inset-left));background:#333;border-bottom:1px solid #666;color:#f3f3f3;font-size:14px;text-decoration:none}#gnb .mpanel ul{list-style:none;margin:0;padding:0;background:#444}#gnb .mpanel ul a{display:block;padding:15px 15px 15px 30px;color:#f3f3f3;text-decoration:none}#gnb .mpanel ul b{font-size:14px;font-weight:500}#gnb .mpanel ul small{display:block;font-size:12px;color:#b9b9b9}@media (max-width:1439px){#gnb .cats.mall .hl{padding:0 22px}#gnb .cats.mall .hl::after{left:22px}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 44px)}}@media (max-width:1000px){#gnb .main-nav{display:none}#gnb .mmob{display:block}#gnb .mmob .menu-btn{display:inline-flex;align-items:center}#gnb .actions{margin-left:auto}}</style>
 </head>
@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261214o"></script>
+<script src="js/configurator.js?v=20261214p"></script>
 
 
 <script type="importmap">
@@ -340,6 +340,11 @@
     gpuPro6000: { url: 'models/alphacool-es-rtxpro6000-ws-5100182-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     // RTX PRO 6000 Blackwell 서버 에디션용 ES 1슬롯 블록(19450, 기판 · 브래킷 · 후면 CEM5 전원 홀더 포함)
     gpuPro6000se: { url: 'models/alphacool-es-rtxpro6000-server-19450-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    // 1슬롯 ES 블록(기판 · 브래킷 포함, 제조사 STEP 좌표계 동일): RTX PRO 4500(5100422) · RTX PRO 4000(5100408) · H200 NVL(10275) · H100 PCIe(13844)
+    gpuPro4500: { url: 'models/alphacool-es-rtxpro4500-5100422-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    gpuPro4000: { url: 'models/alphacool-es-rtxpro4000-5100408-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    gpuH200: { url: 'models/alphacool-es-h200nvl-10275-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
+    gpuH100: { url: 'models/alphacool-es-h100-13844-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     // res1u: Alphacool ES Reservoir 1U DDC(15377), 100.2 × 67.9 × 40mm, DDC 펌프탑 일체. 원점 = 하판 바닥 중앙(raw). 모델 +X = OUT · IN rear 면
     res1u: { url: 'models/alphacool-es-reservoir-1u-ddc-15377.glb', raw: true },
     // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
@@ -349,6 +354,8 @@
     // 아래 서버 부품은 내보낼 때 코드 좌표로 맞춰 둠(raw). 메쉬 이름 = 재질 역할
     // esJet2u: Alphacool ES Jet LGA4677 2U(13090). 원점 = CPU 접촉면 중심, G1/4 포트 2개 위쪽(+y), 26.5mm 간격
     esJet2u: { url: 'models/alphacool-es-jet-lga4677-2u-13090.glb', raw: true },
+    // esJet2uSp5: Alphacool ES Jet LGA 4677 / SP5 2U(10228) + SP5 마운팅 브라켓(13538). 13090과 같은 원점 · 포트(상향, 26.5mm 간격)
+    esJet2uSp5: { url: 'models/alphacool-es-jet-2u-10228-sp5.glb', raw: true },
     // rdimm: Supermicro MEM-DR564MC-ER56(Samsung 64GB DDR5-5600 RDIMM). dimm() 로컬: x = 두께, y = 높이(단자 아래 끝 +5mm), z = 길이
     rdimm: { url: 'models/supermicro-ddr5-rdimm-64gb.glb', raw: true },
     // nic100: NVIDIA ConnectX-7 MCX713106AS-CEAT(듀얼 100GbE, 풀하이트 브래킷). nic() 로컬과 같음(부품면 +x, PCIe -y, 브래킷 -z)
@@ -1351,8 +1358,9 @@
         { p: wp(Q, -0.145, 0.222, 0.224), d: up },
       ];
     }
-    // LGA4677(Xeon W-3500): 전용 ES Jet LGA4677 2U(13090), 상향 포트
-    const j2 = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && lastBuild[1].cpu === 'w3595' ? partGeo('esJet2u') : null;
+    // LGA4677(Xeon W-3500): 전용 ES Jet LGA4677 2U(13090) · EPYC SP5 싱글 소켓: ES Jet 2U(10228) + SP5 브라켓(13538), 둘 다 상향 포트
+    // (듀얼 소켓 EPYC은 상향 포트 배관 경로가 아직 없어 측면 포트 ES Jet 1U 유지)
+    const j2 = o.es && lastBuild && lastBuild[1].cpuCool === 'custom' && (lastBuild[1].cpu === 'w3595' || (/^e9/.test(lastBuild[1].cpu) && lastBuild[1].sockets === 1)) ? partGeo(/^e9/.test(lastBuild[1].cpu) ? 'esJet2uSp5' : 'esJet2u') : null;
     if (j2) {
       const real = !!lastBuild[1].final,
         Q = F(0, 0.046, 0, 0, o.ry || 0, 0, P),
@@ -1432,6 +1440,10 @@
   };
   // 19450은 RTX PRO 6000 Max-Q · RTX PRO 5000 Blackwell 호환(판매처 호환 목록) → 같은 모델 사용
   ES_GPU.pro6000q = ES_GPU.pro5000 = ES_GPU.pro6000se;
+  // 포트: 카드 끝(+X) 터미널 G1/4 2개 중심(모델 mm 측정). zm = 기판 윗면, fy = PCIe 접점 아래 끝, bx = 브래킷 바깥 끝
+  ES_GPU.pro4500 = { part: 'gpuPro4500', zm: -1.5, fy: -59.5, bx: -108.9, px: 108.3, pz: 6.1, ports: [[-27.87], [-7.13]] };
+  ES_GPU.pro4000 = { part: 'gpuPro4000', zm: 1.8, fy: -57.8, bx: -110.2, px: 74.75, pz: 7.5, ports: [[-24.14], [-3.39]] };
+  ES_GPU.h200 = { part: 'gpuH200', zm: 5.8, fy: -14.4, bx: -12.5, px: 246.91, pz: 13.67, ports: [[20.92], [43.52]] };
   // 실물 워터블록 모델의 실제 윗면 높이(월드 y): 배관이 카드 위를 지날 높이 계산에 사용
   let GPU_TOP = 0;
   const geoTop = (m, Q) => Math.max(...Object.values(m).map((g) => (g.boundingBox || (g.computeBoundingBox(), g.boundingBox)).max.y)) + new THREE.Vector3().setFromMatrixPosition(Q).y;
