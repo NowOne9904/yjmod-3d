@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700&family=Barlow+Condensed:wght@500;600;700;800&display=swap">
-  <link rel="stylesheet" href="css/configurator.css?v=20261214q">
+  <link rel="stylesheet" href="css/configurator.css?v=20261214r">
 <style>.cats .hl{display:inline-flex;align-items:center;height:var(--head,72px);color:var(--on-dark-2,#d2d2d7);text-decoration:none;font-size:15px;font-weight:500}.cats .hl:hover{color:#fff}.menu-btn.hl-m{text-decoration:none}.qtxt{width:100%;min-height:150px;margin-top:14px;padding:12px;border:1px solid #e2e2e7;border-radius:12px;font:13px/1.6 monospace;color:#1d1d1f;background:#f7f8fb;resize:vertical}.qbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.qbtns a,.qbtns button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #e2e2e7;background:#fff;color:#1d1d1f;font:inherit;font-size:15px;font-weight:700;text-decoration:none;cursor:pointer}.qbtns .pri{background:#3cadd4;border-color:#3cadd4;color:#fff}</style>
 <style id="mallnav">#gnb .site{background:rgba(6,6,6,.92);border-bottom:0}#gnb .site>.wrap{max-width:none;padding-left:max(36px,env(safe-area-inset-left));padding-right:max(20px,env(safe-area-inset-right))}#gnb .logo.mall{background:none!important;width:auto;height:auto}#gnb .logo.mall img{display:block;height:36px;width:auto}#gnb .main-nav{justify-content:flex-end}#gnb .cats.mall{display:flex;gap:0;margin:0;padding:0;list-style:none}#gnb .cats.mall>li{position:relative}#gnb .cats.mall .hl{display:flex;align-items:center;height:var(--head);padding:0 35px;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px;font-weight:500;color:#f3f3f3;white-space:nowrap;text-decoration:none;cursor:pointer;outline:0;position:relative}#gnb .cats.mall .hl::after{content:"";position:absolute;left:35px;bottom:calc(50% - 16px);height:3px;width:0;background:#ccc;transition:width .5s}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 70px)}#gnb .cats.mall>li.on .hl::after{background:#3cadd4}#gnb .mdrop{display:none;position:absolute;right:0;top:100%;margin:0;padding:0;list-style:none;background:rgba(68,68,68,.94);z-index:60}#gnb .cats.mall>li:hover .mdrop,#gnb .cats.mall>li:focus-within .mdrop{display:block}#gnb .mdrop a{display:flex;align-items:center;gap:10px;padding:14px 22px;white-space:nowrap;color:#f3f3f3;text-decoration:none;font-family:"Noto Sans KR",nt-M,sans-serif;font-size:16px}#gnb .mdrop a:hover,#gnb .mdrop a[aria-current]{background:#444}#gnb .mdrop b{display:block;font-weight:500}#gnb .mdrop small{display:block;min-width:200px;max-width:300px;margin-top:2px;white-space:normal;word-break:keep-all;font-size:12px;color:#b9b9b9}#gnb .mdrop a[aria-current] b{color:#7fd3ee}#gnb .mmob{display:none;position:relative}#gnb .mmob summary{list-style:none;cursor:pointer}#gnb .mmob summary::-webkit-details-marker{display:none}#gnb .mpanel{position:fixed;left:0;right:0;top:var(--head);max-height:calc(100svh - var(--head));overflow:auto;background:rgba(6,6,6,.95);padding:0 0 24px;z-index:70}#gnb .mpanel .ml,#gnb .mpanel summary{display:block;padding:17px max(20px,env(safe-area-inset-left));background:#333;border-bottom:1px solid #666;color:#f3f3f3;font-size:14px;text-decoration:none}#gnb .mpanel ul{list-style:none;margin:0;padding:0;background:#444}#gnb .mpanel ul a{display:block;padding:15px 15px 15px 30px;color:#f3f3f3;text-decoration:none}#gnb .mpanel ul b{font-size:14px;font-weight:500}#gnb .mpanel ul small{display:block;font-size:12px;color:#b9b9b9}@media (max-width:1439px){#gnb .cats.mall .hl{padding:0 22px}#gnb .cats.mall .hl::after{left:22px}#gnb .cats.mall>li:hover .hl::after,#gnb .cats.mall>li:focus-within .hl::after,#gnb .cats.mall>li.on .hl::after{width:calc(100% - 44px)}}@media (max-width:1000px){#gnb .main-nav{display:none}#gnb .mmob{display:block}#gnb .mmob .menu-btn{display:inline-flex;align-items:center}#gnb .actions{margin-left:auto}}</style>
 </head>
@@ -119,7 +119,7 @@
 </div>
 <div class="done" id="done" hidden role="alertdialog" aria-modal="true" aria-labelledby="doneT"><div class="done-card" id="doneCard"></div></div>
 
-<script src="js/configurator.js?v=20261214q"></script>
+<script src="js/configurator.js?v=20261214r"></script>
 
 
 <script type="importmap">
@@ -340,11 +340,10 @@
     gpuPro6000: { url: 'models/alphacool-es-rtxpro6000-ws-5100182-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     // RTX PRO 6000 Blackwell 서버 에디션용 ES 1슬롯 블록(19450, 기판 · 브래킷 · 후면 CEM5 전원 홀더 포함)
     gpuPro6000se: { url: 'models/alphacool-es-rtxpro6000-server-19450-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
-    // 1슬롯 ES 블록(기판 · 브래킷 포함, 제조사 STEP 좌표계 동일): RTX PRO 4500(5100422) · RTX PRO 4000(5100408) · H200 NVL(10275) · H100 PCIe(13844)
+    // 1슬롯 ES 블록(기판 · 브래킷 포함, 제조사 STEP 좌표계 동일): RTX PRO 4500(5100422) · RTX PRO 4000(5100408) · H200 NVL(10275)
     gpuPro4500: { url: 'models/alphacool-es-rtxpro4500-5100422-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     gpuPro4000: { url: 'models/alphacool-es-rtxpro4000-5100408-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     gpuH200: { url: 'models/alphacool-es-h200nvl-10275-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
-    gpuH100: { url: 'models/alphacool-es-h100-13844-block.glb', mat: [0, -1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0, 0, 0, 1], raw: true },
     // res1u: Alphacool ES Reservoir 1U DDC(15377), 100.2 × 67.9 × 40mm, DDC 펌프탑 일체. 원점 = 하판 바닥 중앙(raw). 모델 +X = OUT · IN rear 면
     res1u: { url: 'models/alphacool-es-reservoir-1u-ddc-15377.glb', raw: true },
     // esJet: Alphacool ES Jet 1U(10229) CPU 블록, LGA4677 · LGA4710 · SP5 공용. 원점 = 콜드플레이트 바닥 중심, G1/4 포트 2개는 +z 측면
