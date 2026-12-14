@@ -406,3 +406,35 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
   .stage-hd h2 { font-size: 28px }
   .sum { position: static }
 }
+
+/* 휴대폰 사용성 (2026-12-14 2차): 3D 위에서도 세로로 밀면 페이지 스크롤(가로로 밀면 회전, 두 손가락은 확대),
+   세로 휴대폰은 3D 화면을 위에 작게 고정해 옵션을 고르면서 바로 볼 수 있게 */
+@media (hover: none) and (max-width: 1080px) { #gl { touch-action: pan-y } }
+@media (max-width: 640px) and (orientation: portrait) {
+  .stage { height: 34svh; min-height: 230px }
+  .stage-hd { top: 12px; left: 16px; right: 16px }
+  .stage-hd .eyebrow { font-size: 11px }
+  .stage-hd h2 { margin-top: 4px; font-size: 24px }
+  .stage-hd .dims { display: none }
+  .stage-hd .ext-badge { margin-top: 6px; padding: 3px 9px; font-size: 11px }
+  .views { bottom: 8px }
+  .views button { min-height: 32px }
+  .pwr { right: 12px; top: 12px; bottom: auto; min-height: 34px; padding: 0 12px 0 6px; font-size: 12px }
+  .pwr i { width: 26px; height: 26px }
+  .hud { display: none }
+  .sum { padding-top: 8px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)) }
+  .sum .warn-bar { margin-bottom: 6px; padding: 5px 10px; font-size: 12px; line-height: 1.4 }
+  .sum .warn-bar b { font-size: 12px }
+  .kpis { gap: 4px }
+  .kpi { display: flex; flex-direction: column; padding: 4px 8px }
+  .kpi span { font-size: 10px; line-height: 1.3 }
+  .kpi strong { font-size: 17px }
+  .kpi strong em { font-size: 11px }
+  .need-hint { margin-top: 6px; font-size: 12px; line-height: 1.35 }
+  .nav .prev, .nav .cta { min-height: 44px; font-size: 15px }
+  .nav { margin-top: 8px }
+}
+/* 키가 충분한 세로 휴대폰만 3D를 위에 고정 (아이폰 SE처럼 낮은 화면은 옵션이 가려지므로 고정 안 함) */
+@media (max-width: 640px) and (orientation: portrait) and (min-height: 740px) {
+  .stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--head) + var(--bar)); z-index: 30 }
+}
