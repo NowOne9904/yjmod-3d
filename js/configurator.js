@@ -27,7 +27,7 @@ window.YJ = (function () {
     { id: 'h100', fam: 'NVIDIA 데이터센터 · Hopper', name: 'H100 NVL', sub: '94GB · 400W', vram: 94, w: 400, look: 'passive', rack: true },
     { id: 'l40s', fam: 'NVIDIA Ada Lovelace', name: 'L40S', sub: '48GB · 350W · 패시브', vram: 48, w: 350, look: 'passive', rack: true, es1: true },
     { id: 'l4', fam: 'NVIDIA Ada Lovelace', name: 'L4', sub: '24GB · 72W · 로우프로파일', vram: 24, w: 72, look: 'lp', rack: true },
-    { id: 'a6000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 6000 Ada', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower' },
+    { id: 'a6000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 6000 Ada', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower', es1: true },
     { id: 'a5000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 5000 Ada', sub: '32GB · 250W', vram: 32, w: 250, look: 'blower' },
     { id: 'r5090', fam: 'NVIDIA GeForce', name: 'RTX 5090', sub: '32GB · 575W', vram: 32, w: 575, look: 'axial', es1: true },
     { id: 'r4090', fam: 'NVIDIA GeForce', name: 'RTX 4090', sub: '24GB · 450W', vram: 24, w: 450, look: 'axial', es1: true }
