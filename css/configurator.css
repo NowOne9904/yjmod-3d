@@ -470,3 +470,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 }
 @media (max-width: 640px) and (orientation: portrait) and (prefers-reduced-motion: reduce) { .panel { transition: none } }
 .cfg.sheet-drag .panel { transition: none }
+/* 휴대폰: "N개 항목을 더 선택하면…" 안내 줄 대신 비활성 다음 버튼에 직접 표시 */
+.nb-need { display: none }
+@media (max-width: 640px) and (orientation: portrait) {
+  .need-hint { display: none !important }
+  .nav .cta:disabled .nb-go { display: none }
+  .nav .cta:disabled .nb-need { display: inline }
+}

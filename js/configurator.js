@@ -81,7 +81,7 @@ window.YJ = (function () {
     { id: 'LL14', name: 'YJMOD TRX GPU 001-W', sub: 'AMD Threadripper PRO · 수냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, gpuEst: true, wc: 'both', img: 'img/tower.webp' },
     { id: 'OV13', name: 'YJMOD TRX AIR GPU', sub: 'AMD Threadripper PRO · 공냉 워크스테이션', size: 'full', cpu: 'epyc', gpu: 4, gpuEst: true, wc: 'none', img: 'img/tower.webp' }
   ];
-  var form = null, cfg = null, S = null, view = 'iso', dims = true, sub = 0;
+  var form = null, cfg = null, S = null, view = 'iso', dims = !window.matchMedia('(max-width: 640px)').matches, sub = 0; // 휴대폰은 치수 라벨이 너무 작아 기본으로 끔(치수 버튼으로 켬)
   // 옵션 단계 (cat = 3D에서 강조할 부품 그룹)
   var STEPS = [{ t: '규격', cat: 'chassis' }, { t: 'GPU', cat: 'gpu' }, { t: 'CPU', cat: 'cpu' }, { t: '메모리', cat: 'ram' }, { t: '스토리지', cat: 'disk' }, { t: '네트워크', cat: 'net' }, { t: '쿨링', cat: 'cool' }, { t: '소프트웨어 · 보증', cat: null }, { t: '추천 · 확인', cat: null }];
   function wc() { var c = cfg.cpuCool !== 'air', g = cfg.gpuCool !== 'air'; return c && g ? 'both' : c ? 'cpu' : g ? 'gpu' : 'none'; }
@@ -154,6 +154,7 @@ window.YJ = (function () {
   function okF(o) { return !(o.rack && S.form !== 'rack') && !(o.tower && S.grp === 'bare'); }
   function diskOf() { return { n: cfg.disk, tb: +(ssdTB() * cfg.disk).toFixed(2) }; }
   function wmm(s) { s = s || S; return s.form === 'rack' ? 482.6 : s.w; }
+  function phoneUI() { return window.matchMedia('(max-width: 640px) and (orientation: portrait)').matches; }
   function three() { return window.YJ3D && window.YJ3D.ready ? window.YJ3D : null; }
   function redraw(resetView, drop) { var t = three(); if (!t || !S) return; t.focus(STEPS[sub].cat); cfg.netCards = netOf().cards; cfg.gpuLook = gpuOf().look; cfg.gpuSlim = !!gpuOf().slim; cfg.gpu1s = slotClass(gpuOf()) === 'single'; cfg.loop = coolStyle(); cfg.nova = novaReq(); cfg.final = sub === STEPS.length - 1; var cfgEl = document.getElementById('cfg'); if (cfgEl) cfgEl.classList.toggle('at-final', cfg.final); t.build(S, cfg, wc(), drop || (resetView ? 'all' : null)); if (power) t.power(true, wc() !== 'none'); t.setDims(dims); if (resetView) t.setView(view, true); }
 
@@ -249,7 +250,7 @@ window.YJ = (function () {
     need(sub).forEach(function (k) { if (picked[k]) return; var en = [].slice.call($('opts').querySelectorAll('button[data-k="' + k + '"]')).filter(function (b) { return !b.disabled; }); if (en.length === 1) { cfg[k] = /^\d+$/.test(en[0].dataset.v) ? +en[0].dataset.v : en[0].dataset.v; picked[k] = true; en[0].setAttribute('aria-pressed', 'true'); } });
     var ok = stepDone(sub); $('nextBtn').disabled = !ok; $('nextBtn').title = ok ? '' : '이 단계의 항목을 모두 선택해 주세요';
     var left = need(sub).filter(function (k) { return !picked[k]; }).length; $('needHint').hidden = ok; $('needHint').textContent = '이 단계에서 ' + left + '개 항목을 더 선택하면 다음 단계로 넘어갈 수 있습니다';
-    $('nextBtn').innerHTML = (sub < STEPS.length - 1 ? '다음 · ' + STEPS[sub + 1].t : '이 구성으로 견적 요청') + ' <i aria-hidden="true">→</i>';
+    $('nextBtn').innerHTML = '<span class="nb-go">' + (sub < STEPS.length - 1 ? '다음 · ' + STEPS[sub + 1].t : '이 구성으로 견적 요청') + ' <i aria-hidden="true">→</i></span>' + (ok ? '' : '<span class="nb-need">' + left + '개 항목을 더 골라 주세요</span>');
     summary(); buildList();
   }
   var BL_IC = ["<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 11h8\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"7\" width=\"20\" height=\"10\" rx=\"1.5\"/><circle cx=\"9\" cy=\"12\" r=\"2.5\"/><circle cx=\"16\" cy=\"12\" r=\"2.5\"/><path d=\"M5 17v3\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"6\" y=\"6\" width=\"12\" height=\"12\" rx=\"1.5\"/><rect x=\"9.5\" y=\"9.5\" width=\"5\" height=\"5\"/><path d=\"M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"2\" y=\"8\" width=\"20\" height=\"8\" rx=\"1\"/><path d=\"M6 11v2M10 11v2M14 11v2M18 11v2M5 16v3M19 16v3\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/><path d=\"M8 18h3\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"14\" width=\"18\" height=\"6\" rx=\"1\"/><path d=\"M12 14V9M7 9h10M7 9V5M17 9V5\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 12c0-4 2-6 5-6M12 12c4 0 6 2 6 5M12 12c0 4-2 6-5 6M12 12c-4 0-6-2-6-5\"/></svg>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z\"/><path d=\"M9 12l2 2 4-4\"/></svg>"];
@@ -314,12 +315,14 @@ window.YJ = (function () {
     if (e.target.closest('.rec')) return; // 추천 제품은 링크로 제품 구성 페이지 이동
     if (e.target.closest('[data-share]')) { var u = shareURL(), m = $('shareMsg'), ok = function () { m.textContent = '링크를 복사했습니다'; }, no = function () { m.textContent = u; m.classList.add('raw'); }; try { navigator.clipboard.writeText(u).then(ok, no); } catch (er) { no(); } return; }
     var b = e.target.closest('[data-k]'); if (!b) return;
-    var k = b.dataset.k, v = b.dataset.v, st = $('opts').scrollTop;
+    var k = b.dataset.k, v = b.dataset.v, st = $('opts').scrollTop, first = !picked[k];
     cfg[k] = /^\d+$/.test(v) ? +v : v; picked[k] = true;
     if (k === 'hddM') { if (v === 'none') cfg.hdd = 0; else if (!cfg.hdd) cfg.hdd = stepSet('hdd')[0]; }
     if (k === 'size' || k === 'cpu' || k === 'gpu' || k === 'gpuCool' || k === 'count') fit();
     var DROP = { ssd: 'disk', hddM: 'disk', gpu: 'gpu', count: 'gpu', cpu: 'cpu', sockets: 'cpu', ram: 'ram', disk: 'disk', hdd: 'disk', net: 'net', cool: 'cool', wc: 'cool', cpuCool: 'cool', gpuCool: 'cool' };
     renderOpts(); $('opts').scrollTop = st; redraw(k === 'size', DROP[k]);
+    // 휴대폰: 처음 고른 항목이면, 아직 안 고른 다음 항목으로 옵션 창을 부드럽게 내림
+    if (first && phoneUI()) { var nk = need(sub).filter(function (q) { return !picked[q]; })[0], nb = nk && $('opts').querySelector('button[data-k="' + nk + '"]:not([disabled])'); if (nb) { var o = $('opts'), y = nb.getBoundingClientRect().top - o.getBoundingClientRect().top + o.scrollTop - 56; if (y > o.scrollTop + 8) o.scrollTo({ top: y, behavior: 'smooth' }); } }
   });
   function summary() {
     var wb = $('warnBar'), nv = novaReq(), t = nv ? [] : thermal(); wb.hidden = !t.length && !nv; wb.innerHTML = nv ? '<b>' + novaHead() + '</b>' : t.length ? '<b>' + WARN_HEAD + '</b>' : ''; $('extBadge').hidden = !t.length; $('novaBadge').hidden = !nv;
@@ -378,6 +381,7 @@ window.YJ = (function () {
     document.querySelectorAll('.views [data-v]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
     var t = three(); if (t) t.setView(view);
   });
+  $('dimBtn').setAttribute('aria-pressed', dims);
   $('dimBtn').addEventListener('click', function () { dims = !dims; this.setAttribute('aria-pressed', dims); var t = three(); if (t) t.setDims(dims); });
 
   function openSheet() {
