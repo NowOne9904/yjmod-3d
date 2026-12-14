@@ -441,3 +441,10 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 
 /* 휴대폰: GPU 메모리 · 스토리지 · 전력 요약은 마지막(추천 · 확인) 단계에서만 */
 @media (max-width: 640px) { .cfg:not(.at-final) .kpis { display: none } }
+/* 세로 휴대폰: 구성 중에는 01 · 02 · 03 단계 바를 고정하지 않음(위로 올리면 다시 보임), 3D 화면을 메뉴 바로 아래 고정.
+   외장 라디에이터 배지는 아래 경고와 겹쳐 3D 위에서는 숨김 */
+@media (max-width: 640px) and (orientation: portrait) and (min-height: 740px) {
+  .top { position: relative; top: auto }
+  .stage { top: calc(env(safe-area-inset-top, 0px) + var(--head)) }
+}
+@media (max-width: 640px) and (orientation: portrait) { .cfg:has(#warnBar:not([hidden])) .stage-hd .ext-badge { display: none } }

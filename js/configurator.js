@@ -286,7 +286,16 @@ window.YJ = (function () {
     var t = three(); if (t) t.power(on, wc() !== 'none');
   }
   $('pwrBtn').addEventListener('click', function () { if (!this.disabled) setPower(!power); });
-  function goSub(i) { var was = sub === STEPS.length - 1; sub = Math.max(0, Math.min(STEPS.length - 1, i)); renderOpts(); $('opts').scrollTop = 0; var t = three(); if (t) t.focus(STEPS[sub].cat); if (was !== (sub === STEPS.length - 1)) redraw(false); }
+  // 휴대폰 · 태블릿: 단계를 넘기면 페이지가 중간에 머물지 않고 새 단계 옵션의 처음으로 (고정된 머리 · 3D 아래)
+  function toOpts() {
+    if (window.innerWidth > 1080) return;
+    var o = $('opts'); if (!o) return;
+    var off = 0;
+    ['#gnb .site', '.top', '.stage'].forEach(function (q) { var e = document.querySelector(q); if (e && getComputedStyle(e).position === 'sticky') { var r = e.getBoundingClientRect(); if (r.top >= -1) off = Math.max(off, r.bottom); } });
+    var y = o.getBoundingClientRect().top - off - 8;
+    if (y < 0) window.scrollBy({ top: y, behavior: 'smooth' });
+  }
+  function goSub(i) { var was = sub === STEPS.length - 1; sub = Math.max(0, Math.min(STEPS.length - 1, i)); renderOpts(); $('opts').scrollTop = 0; toOpts(); var t = three(); if (t) t.focus(STEPS[sub].cat); if (was !== (sub === STEPS.length - 1)) redraw(false); }
   // 단계 탭: 마우스 드래그 · 휠(가로)로 슬라이드
   (function () {
     var el = $('wizTabs'), down = false, sx = 0, sl = 0, moved = false;
