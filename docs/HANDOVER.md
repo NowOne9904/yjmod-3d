@@ -1,6 +1,6 @@
 # YJMOD 3D 서버 컨피규레이터: 가이드라인 · 인수인계서
 
-작성일: 2026-12-14 · 작성 기준 라이브 커밋: `1d30206`
+작성일: 2026-12-14 · 작성 기준: 2026-12-14 최종 라이브 반영분
 
 이 문서는 3D 컨피규레이터를 처음 맡는 사람이 바로 이어서 작업할 수 있도록 정리한 것입니다. 앞부분은 지켜야 할 규칙(가이드라인), 뒷부분은 작업 방법과 현재 상태(인수인계)입니다.
 
@@ -108,7 +108,7 @@ git commit -m "변경 내용"
 git push origin claude/3d-real-parts
 git rev-parse HEAD   # 이 SHA로 미리보기 링크를 만듦
 ```
-- `index.html` 안의 캐시 무효화 문자열 `?v=20261214r`(CSS · JS 링크)을 바꿀 때마다 새 값으로 올립니다.
+- `index.html` 안의 캐시 무효화 문자열 `?v=20261214s`(CSS · JS 링크)을 바꿀 때마다 새 값으로 올립니다.
 - raw.githack은 처음 한 번 "Open the page" 안내가 뜹니다.
 
 ### 4.2 라이브 반영(승인 후)
@@ -125,7 +125,7 @@ git push origin HEAD:YJMOD
 ```powershell
 git push --force-with-lease origin <이전 라이브 SHA>:YJMOD
 ```
-- 최근 라이브 기록: `6dcf425` → `bc89309` → `1d30206`(현재).
+- 최근 라이브 기록: `6dcf425` → `bc89309` → `1d30206` → H100 블록 · 듀얼 EPYC ES Jet 2U 반영(현재). 현재 라이브 SHA는 `git log -1 origin/YJMOD`로 확인합니다.
 - 기록을 남기고 싶으면 `git revert <커밋>` 후 다시 4.2로 올립니다.
 
 ---
@@ -162,7 +162,7 @@ git push --force-with-lease origin <이전 라이브 SHA>:YJMOD
 ### 5.4 슬롯 · 두께 규칙
 - GPU 블록은 1슬롯(20mm 피치)이 기본입니다. 1슬롯 블록이 있는 GPU는 `js/configurator.js`의 GPU 항목에 `es1: true`가 붙어 있고, 수냉이면 1슬롯 간격으로 배치합니다.
 - PRO 6000 Workstation 블록(5100182)은 1.5 ~ 2슬롯입니다.
-- 조립형 2U에 들어가는 GPU는 1슬롯 카드만입니다(허용 목록: `r5090, r4090, a6000ada, pro6000se, pro6000q, pro5000, l40s, pro4500, h200`).
+- 조립형 2U에 들어가는 GPU는 1슬롯 카드만입니다(허용 목록: `r5090, r4090, a6000ada, pro6000se, pro6000q, pro5000, l40s, pro4500, h200, h100`).
 - 새 GPU 블록은 `ES_GPU` 표에 기판 범위(`pcb`), 브래킷 위치(`bx`), 포트(`px`, `pz`, `ports`) 등을 모델에서 재서 넣습니다.
 - 공간 확인: GPU 위 여유는 실물 블록 윗면(`GPU_TOP`)으로 계산합니다. 공랭 쿨러는 케이스 높이(`hh`)가 부족하면 그리지 않습니다(S6는 4U 이상).
 
@@ -192,17 +192,18 @@ git push --force-with-lease origin <이전 라이브 SHA>:YJMOD
 | RTX PRO 4000 (`pro4000`) | Alphacool ES 5100408 |
 | H200 NVL (`h200`) | Alphacool ES H200 NVL 10275 |
 | RTX 6000 Ada · L40S (`a6000ada`, `l40s`) | Alphacool ES RTX 6000 Ada 13725 |
-| H100 NVL · L4 · RTX 5000 Ada | 실물 블록 없음(코드 모양) |
+| H100 NVL (`h100`) | Alphacool ES H100 PCIe 80GB 13844 (담당자 결정: NVL 카드에 그대로 씌움) |
+| L4 · RTX 5000 Ada | 실물 블록 없음(코드 모양) |
 
 ### CPU 쿨링
 | CPU | 커스텀 수냉 | 공냉 |
 |---|---|---|
 | Xeon 6 6980P · 6972P (LGA7529) | EK-Pro CPU WB 7529 Nickel + Inox | 코드 모양 |
-| Xeon 6 6767P (LGA4710) | ES Jet 1U 10229 | Dynatron S6-4710 (4U 이상) |
+| Xeon 6 6767P (LGA4710) | ES Jet 1U 10229 (2U 블록이 LGA4710을 지원하지 않음) | Dynatron S6-4710 (4U 이상) |
 | Xeon w9-3595X (LGA4677) | ES Jet LGA4677 2U 13090 | 코드 모양 |
-| EPYC 9005 1소켓 (SP5) | ES Jet 2U 10228 + SP5 브래킷 13538 | Dynatron J10 (베어본) |
-| EPYC 9005 2소켓 | ES Jet 1U 10229 | Dynatron J10 (베어본) |
+| EPYC 9005 1 · 2소켓 (SP5) | ES Jet 2U 10228 + SP5 브래킷 13538 | Dynatron J10 (베어본) |
 | Threadripper PRO 9995WX · 9975WX (sTR5) | EK-Pro CPU WB sTR | 코드 모양 |
+- ES Jet 2U는 IN과 OUT이 26.5mm 떨어져 있어 놓는 방향이 배관에 영향을 줍니다. 조립형 2소켓은 180°(OUT 앞쪽), 베어본은 `jetRy` 90°(OUT이 소켓 줄 방향)로 돌려 IN · OUT 세로 배관이 겹치지 않게 했습니다.
 - `dynatron-cp-7529.glb`(Dynatron CP-7529)는 EK 7529로 바뀌어 지금은 쓰지 않습니다. 파일과 등록은 남아 있습니다.
 
 ### 메인보드(원본 모델, 소켓 · 슬롯 제외)
@@ -238,12 +239,18 @@ git push --force-with-lease origin <이전 라이브 SHA>:YJMOD
 
 ## 7. 남은 일 · 미결 사항
 
+### 7.1 결정된 사항(2026-12-14)
+- 모델은 예시이므로 호환성을 너무 따지지 않고, 같은 종류는 한 모델로 통일합니다.
+- H100: 카드는 H100 NVL 그대로 두고 H100 PCIe 80GB 블록(13844)을 씌웁니다(1슬롯, 조립형 2U 허용 목록에도 추가).
+- ES Stream 1U(13726, LGA4677): 쓰지 않습니다. LGA4677은 ES Jet 2U(13090)로 통일되어 있습니다.
+- 듀얼 EPYC: 싱글과 같은 ES Jet 2U(10228)로 통일했습니다.
+- 베어본 듀얼 EPYC 보드: 지금 보드(코드로 그린 보드)를 유지합니다.
+
+### 7.2 남은 일
+
 | 항목 | 상태 |
 |---|---|
-| H100 블록 | 사이트 제품은 H100 NVL(94GB)인데, 받은 블록 모델은 13844 = H100 PCIe 80GB용입니다. NVL로 둘지, 제품을 PCIe 80GB로 바꾸고 블록을 붙일지 결정 필요. 변환된 `models/alphacool-es-h100-13844-block.glb`는 커밋하지 않은 채 로컬에만 있습니다. |
-| ES Stream 1U 13726 (LGA4677) | 어디에 쓸지 미정 |
-| EPYC 2소켓 CPU 블록 | 2U 블록(위쪽 포트)은 배관이 엇갈려서 1U 10229(옆 포트)를 계속 씀. 2U 블록으로 바꾸려면 배관 경로를 새로 짜야 함 |
-| MZ73-LM2를 베어본에 | 소켓이 앞뒤 배치라, 좌우 배치인 베어본 구조와 맞지 않아 안 씀 |
+| 베어본 듀얼 EPYC 보드 | 코드로 그린 보드 유지(결정). MZ73-LM2는 소켓이 앞뒤 배치라 좌우 배치인 베어본과 맞지 않고, 보드는 블록 · 메모리에 덮여 차이가 거의 안 보임 |
 | 베어본 Xeon 6 6700P 2소켓 · 타워 보드 | 맞는 실물 보드 모델 없음 |
 | 실물 모델이 없는 부품 | GPU 본체(공냉 카드), 400G NIC, ATX PSU, 타워 공냉 쿨러 |
 | 사양 표기 확인 | 100G NIC 문구 "듀얼 QSFP28"과 모델(CX7, QSFP112)이 다름 |

@@ -24,7 +24,7 @@ window.YJ = (function () {
     { id: 'pro4500', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 4500 Blackwell', sub: '32GB · 200W', vram: 32, w: 200, look: 'blower', es1: true },
     { id: 'pro4000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 4000 Blackwell', sub: '24GB · 140W · 싱글 슬롯', vram: 24, w: 140, look: 'blower', slim: true },
     { id: 'h200', fam: 'NVIDIA 데이터센터 · Hopper', name: 'H200 NVL', sub: '141GB · 600W', vram: 141, w: 600, look: 'passive', rack: true, es1: true },
-    { id: 'h100', fam: 'NVIDIA 데이터센터 · Hopper', name: 'H100 NVL', sub: '94GB · 400W', vram: 94, w: 400, look: 'passive', rack: true },
+    { id: 'h100', fam: 'NVIDIA 데이터센터 · Hopper', name: 'H100 NVL', sub: '94GB · 400W', vram: 94, w: 400, look: 'passive', rack: true, es1: true },
     { id: 'l40s', fam: 'NVIDIA Ada Lovelace', name: 'L40S', sub: '48GB · 350W · 패시브', vram: 48, w: 350, look: 'passive', rack: true, es1: true },
     { id: 'l4', fam: 'NVIDIA Ada Lovelace', name: 'L4', sub: '24GB · 72W · 로우프로파일', vram: 24, w: 72, look: 'lp', rack: true },
     { id: 'a6000ada', fam: 'NVIDIA Ada Lovelace', name: 'RTX 6000 Ada', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower', es1: true },
@@ -96,7 +96,7 @@ window.YJ = (function () {
   //  랙: 2U 4장(라이저 수평 장착) · 4U · 6U 8장 (FHFL 2슬롯 기준)
   //  es1: Alphacool ES 1슬롯 워터블록이 있는 카드 - GPU 커스텀 수냉이면 1슬롯 두께로 장착(공냉 한계를 넘는 수량은 커스텀 수냉 강제)
   // 2U(Alphacool ES 2U)에서 90° 리어 패널로 눕혀 3장까지 넣을 수 있는 1슬롯 워터블록 카드(블록 두께 20 ~ 24mm: 13725 · 19450 · 5100422 · 10275 등). PRO 6000 WS 블록(42mm)은 제외 · PRO 4000은 원래 1슬롯이라 공랭으로도 장착
-  function w2u(g) { return !!g && cfg.size === 'd2' && !!{ r5090: 1, r4090: 1, a6000ada: 1, pro6000se: 1, pro6000q: 1, pro5000: 1, l40s: 1, pro4500: 1, h200: 1 }[g.id]; }
+  function w2u(g) { return !!g && cfg.size === 'd2' && !!{ r5090: 1, r4090: 1, a6000ada: 1, pro6000se: 1, pro6000q: 1, pro5000: 1, l40s: 1, pro4500: 1, h200: 1, h100: 1 }[g.id]; }
   function note2u() { return w2u(gpuOf()) && cfg.count === 3 ? '<p class="sub-h" style="color:#c2410c">2U에 GPU 3장을 장착하는 구성은 열 처리량 개선을 위해 일부 부품이 변경될 수 있습니다. 최종 구성은 담당 엔지니어가 견적 시 확인해 안내합니다.</p>' : ''; }
   function airClass(g) { return g.slim ? 'single' : (g.id === 'r4090' && S.grp !== 'bare') ? 'triple' : 'dual'; }
   function slotClass(g) { return g.es1 && S.grp !== 'bare' && cfg.size !== 'd2' && cfg.gpuCool === 'custom' ? 'single' : airClass(g); }
