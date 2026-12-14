@@ -539,3 +539,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
   .wiz { padding-top: 8px }
   .nav .prev, .nav .cta { min-height: 40px }
 }
+/* 제품명: 휴대폰 · 태블릿 · 가로 터치 화면에서는 3D를 가리지 않게 작게 */
+@media (max-width: 1080px) { .stage-hd h2 { font-size: 26px !important; margin-top: 4px } .stage-hd .eyebrow { font-size: 11.5px } }
+@media (max-width: 640px) and (orientation: portrait) { .stage-hd h2 { font-size: 22px !important } }
