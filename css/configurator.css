@@ -438,3 +438,6 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 @media (max-width: 640px) and (orientation: portrait) and (min-height: 740px) {
   .stage { position: sticky; top: calc(env(safe-area-inset-top, 0px) + var(--head) + var(--bar)); z-index: 30 }
 }
+
+/* 휴대폰: GPU 메모리 · 스토리지 · 전력 요약은 마지막(추천 · 확인) 단계에서만 */
+@media (max-width: 640px) { .cfg:not(.at-final) .kpis { display: none } }

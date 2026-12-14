@@ -155,7 +155,7 @@ window.YJ = (function () {
   function diskOf() { return { n: cfg.disk, tb: +(ssdTB() * cfg.disk).toFixed(2) }; }
   function wmm(s) { s = s || S; return s.form === 'rack' ? 482.6 : s.w; }
   function three() { return window.YJ3D && window.YJ3D.ready ? window.YJ3D : null; }
-  function redraw(resetView, drop) { var t = three(); if (!t || !S) return; t.focus(STEPS[sub].cat); cfg.netCards = netOf().cards; cfg.gpuLook = gpuOf().look; cfg.gpuSlim = !!gpuOf().slim; cfg.gpu1s = slotClass(gpuOf()) === 'single'; cfg.loop = coolStyle(); cfg.nova = novaReq(); cfg.final = sub === STEPS.length - 1; t.build(S, cfg, wc(), drop || (resetView ? 'all' : null)); if (power) t.power(true, wc() !== 'none'); t.setDims(dims); if (resetView) t.setView(view, true); }
+  function redraw(resetView, drop) { var t = three(); if (!t || !S) return; t.focus(STEPS[sub].cat); cfg.netCards = netOf().cards; cfg.gpuLook = gpuOf().look; cfg.gpuSlim = !!gpuOf().slim; cfg.gpu1s = slotClass(gpuOf()) === 'single'; cfg.loop = coolStyle(); cfg.nova = novaReq(); cfg.final = sub === STEPS.length - 1; var cfgEl = document.getElementById('cfg'); if (cfgEl) cfgEl.classList.toggle('at-final', cfg.final); t.build(S, cfg, wc(), drop || (resetView ? 'all' : null)); if (power) t.power(true, wc() !== 'none'); t.setDims(dims); if (resetView) t.setView(view, true); }
 
   document.querySelector('.forms').addEventListener('click', function (e) { var b = e.target.closest('.fc'); if (b) start(b.dataset.f); });
   $('toPick').addEventListener('click', function (e) { e.preventDefault(); showStep(1); });
