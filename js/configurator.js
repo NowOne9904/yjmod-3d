@@ -17,7 +17,7 @@ window.YJ = (function () {
   SIZES.d4 = { grp: 'diy', form: 'rack', label: '4U', name: 'YJMOD RACK 4U', u: 4, w: 438, h: 177.8, d: 738, maxGpu: 4, gpuSet: [1, 2, 4], sockets: [1, 2], hddSet: [0, 2, 4] };
   SIZES.d6 = { grp: 'diy', form: 'rack', label: '6U', name: 'YJMOD RACK 6U', u: 6, w: 438, h: 266.7, d: 650, maxGpu: 4, gpuSet: [1, 2, 4], sockets: [1, 2], hddSet: [0, 2, 4, 6] };
   var GPUS = [
-    { id: 'pro6000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell', sub: '96GB · 600W', vram: 96, w: 600, look: 'axial', tower: true, es1: true },
+    { id: 'pro6000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell', sub: '96GB · 600W', vram: 96, w: 600, look: 'axial', tower: true },
     { id: 'pro6000se', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell 서버 에디션', sub: '96GB · 600W · 패시브', vram: 96, w: 600, look: 'passive', rack: true },
     { id: 'pro6000q', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 6000 Blackwell Max-Q', sub: '96GB · 300W · 블로워', vram: 96, w: 300, look: 'blower', es1: true },
     { id: 'pro5000', fam: 'NVIDIA RTX PRO · Blackwell', name: 'RTX PRO 5000 Blackwell', sub: '48GB · 300W', vram: 48, w: 300, look: 'blower', es1: true },
